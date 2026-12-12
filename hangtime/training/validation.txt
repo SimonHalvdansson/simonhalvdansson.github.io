@@ -1,0 +1,23 @@
+3400 matches 167488 examples
+Round 1 held-out return MSE 0.23466326296329498
+3400 matches 161197 examples
+Round 2 held-out return MSE 0.2819921672344208
+3400 matches 160117 examples
+Round 3 held-out return MSE 0.2833924889564514
+3400 matches 157117 examples
+Round 4 held-out return MSE 0.2953874468803406
+3400 matches 156739 examples
+Round 5 held-out return MSE 0.29391148686408997
+0 0 {"wins":0.53,"hits":40.62,"aces":2.33,"best":12.01,"points":8.91,"diff":0.14}
+1 0 {"wins":0.8,"hits":43.38,"aces":1.81,"best":13.65,"points":7.83,"diff":2}
+1 1 {"wins":0.47,"hits":46.56,"aces":1.44,"best":15.65,"points":7.2,"diff":-0.17}
+2 0 {"wins":0.94,"hits":43.79,"aces":1.64,"best":13.74,"points":7.57,"diff":3.58}
+2 1 {"wins":0.81,"hits":48.48,"aces":1.11,"best":16.64,"points":6.61,"diff":1.89}
+2 2 {"wins":0.53,"hits":52.94,"aces":0.83,"best":19.87,"points":5.85,"diff":0.12}
+3 1 {"wins":0.93,"hits":48.42,"aces":1.16,"best":16.14,"points":6.73,"diff":3.11}
+3 2 {"wins":0.74,"hits":53.8,"aces":0.85,"best":19.37,"points":5.93,"diff":1.36}
+3 3 {"wins":0.51,"hits":56.85,"aces":0.96,"best":21.2,"points":5.79,"diff":0.11}
+4 2 {"wins":0.98,"hits":51.58,"aces":1.54,"best":17.26,"points":6.75,"diff":4.12}
+4 3 {"wins":0.89,"hits":55.57,"aces":1.66,"best":19.15,"points":6.44,"diff":2.87}
+4 4 {"wins":0.49,"hits":61.69,"aces":2.1,"best":21.24,"points":6.44,"diff":-0.09}
+Ratings [ 720, 950, 1200, 1390, 1780 ]

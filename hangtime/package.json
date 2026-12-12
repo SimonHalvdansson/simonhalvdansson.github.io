@@ -1,0 +1,22 @@
+{
+  "name": "hangtime",
+  "type": "module",
+  "version": "3.0.0",
+  "private": true,
+  "scripts": {
+    "site": "npm test && node tools/site.mjs",
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --test tests/*.test.mjs",
+    "format": "prettier --write src/ tests/ training/*.mjs tools/*.mjs build.mjs index.html package.json"
+  },
+  "dependencies": {
+    "@fontsource-variable/rubik": "^5.3.1",
+    "esbuild": "^0.25.12",
+    "lucide": "^0.468.0",
+    "peerjs": "^1.5.5",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2"
+  }
+}

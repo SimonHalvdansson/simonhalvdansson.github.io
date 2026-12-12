@@ -1,0 +1,7 @@
+node_modules/
+dist/
+portable/
+training/rollouts.bin
+training/candidate.json
+__pycache__/
+.DS_Store

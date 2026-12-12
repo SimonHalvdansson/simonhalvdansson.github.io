@@ -1,0 +1,4 @@
+src/weights.js
+src/letters.json
+training/rollouts.bin
+training/candidate.json

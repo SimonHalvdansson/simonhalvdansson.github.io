@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#091b41" />
+    <meta
+      name="description"
+      content="Hangtime is a 3D volleyball game for two. Pick one of 20 characters, challenge a friend or play five local opponents on seven Nordic courts."
+    />
+    <title>Hangtime — 1v1 Volleyball</title>
+    <link rel="icon" href="./assets/volley.svg" />
+    <link rel="preload" href="./assets/rubik-italic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="./assets/logo.svg" as="image" />
+    <link rel="stylesheet" href="./game.css" />
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="world" aria-label="3D volleyball court"></canvas>
+      <div id="lobby">
+        <div id="menu">
+          <img id="logo" src="./assets/logo.svg" alt="Hangtime" draggable="false" />
+          <nav id="actions" aria-label="Play">
+            <button data-action="solo" class="big yellow" data-primary>
+              <span data-ico="Bot"></span>Play solo
+            </button>
+            <button data-action="friend" class="big"><span data-ico="UsersRound"></span>Play a friend</button>
+            <button data-action="practice" class="big"><span data-ico="Target"></span>Practice</button>
+          </nav>
+        </div>
+        <div id="tools">
+          <button class="round" data-action="sound" id="sound" title="Sound" aria-label="Mute sound"></button>
+          <button class="round" data-action="help" title="Controls" aria-label="Controls">
+            <span data-ico="Gamepad2"></span>
+          </button>
+          <button class="round" data-action="settings" title="Settings" aria-label="Settings">
+            <span data-ico="Settings"></span>
+          </button>
+        </div>
+        <div id="mascotTarget" data-action="character" aria-hidden="true"></div>
+        <button id="wardrobe" data-action="character" aria-label="Change character" title="Change character">
+          <span data-ico="Shirt"></span><span>Character</span>
+        </button>
+        <div id="venue">
+          <div id="switch">
+            <button id="prev" data-action="prev" aria-label="Previous court">
+              <span data-ico="ChevronLeft"></span>
+            </button>
+            <button id="picker" data-action="courts" aria-label="Choose a court">
+              <span data-ico="MapPin"></span><strong id="location">Stockholm</strong>
+            </button>
+            <button id="next" data-action="next" aria-label="Next court">
+              <span data-ico="ChevronRight"></span>
+            </button>
+          </div>
+          <div id="dots"></div>
+        </div>
+      </div>
+      <div id="tour" hidden>
+        <button id="leaveTour" class="round" data-action="back" aria-label="Exit tour">
+          <span data-ico="X"></span>
+        </button>
+        <div id="tourbar">
+          <button id="tourprev" data-action="tourprev" aria-label="Previous court">
+            <span data-ico="ChevronLeft"></span>
+          </button>
+          <div aria-live="polite"><strong id="tourTitle"></strong><small id="tourPlace"></small></div>
+          <button id="tournext" data-action="tournext" aria-label="Next court">
+            <span data-ico="ChevronRight"></span>
+          </button>
+        </div>
+        <button
+          id="photo"
+          class="round"
+          data-action="photo"
+          title="Hide controls (H). Tap or press H to restore."
+          aria-label="Hide controls"
+        >
+          <span data-ico="Camera"></span>
+        </button>
+        <nav id="landmarks" aria-label="Viewpoints">
+          <button
+            id="prevView"
+            data-action="prevView"
+            aria-label="Previous viewpoint"
+            title="Previous viewpoint ([)"
+          >
+            <span data-ico="ChevronLeft"></span>
+          </button>
+          <button
+            id="orbitHome"
+            data-action="orbitHome"
+            aria-label="Reset to orbit"
+            title="Return to the court (R)"
+          >
+            <span data-ico="MapPin"></span><span id="viewName" aria-live="polite">Orbit</span>
+          </button>
+          <button id="nextView" data-action="nextView" aria-label="Next viewpoint" title="Next viewpoint (])">
+            <span data-ico="ChevronRight"></span>
+          </button>
+        </nav>
+        <span id="tourHint">CPU vs CPU</span>
+        <button id="viewToggle" class="cta" data-action="view">
+          <span data-ico="Orbit"></span><span id="viewLabel">Explore</span>
+        </button>
+        <button class="cta yellow" id="keep" data-action="keep" data-primary>
+          <span data-ico="Check"></span>Use court
+        </button>
+      </div>
+      <button id="flight" aria-label="Skip flight" hidden data-action="land">
+        <span id="destination" aria-live="polite"><span data-ico="MapPin"></span><strong></strong></span>
+        <span class="landNow">Skip ›</span>
+      </button>
+      <div id="play" hidden>
+        <div id="hud">
+          <div id="score">
+            <div><small>YOU</small> <b id="mine">0</b></div>
+            <div id="time">1:40</div>
+            <div><b id="theirs">0</b><small id="opponent">CPU</small></div>
+          </div>
+          <div id="training" hidden>
+            <span id="touches">0 touches</span
+            ><button data-action="reset" title="Serve again (R)" aria-label="Serve again">
+              <span data-ico="RotateCcw"></span>
+            </button>
+          </div>
+          <button class="round" id="pause" data-action="pause" aria-label="Pause">
+            <span data-ico="Pause"></span>
+          </button>
+          <div id="ping" hidden></div>
+        </div>
+        <div id="touch">
+          <div id="zone">
+            <div id="stick"><i id="thumb"></i></div>
+          </div>
+          <button id="jump">Jump</button><button id="dive">Dive</button>
+        </div>
+        <button id="intro" data-action="skip">
+          <span id="introtext"><strong></strong><small></small></span><span id="skip">Skip ›</span>
+        </button>
+        <div id="call" role="status"></div>
+        <div id="tips"></div>
+      </div>
+      <section id="dialog" aria-modal="true" role="dialog" aria-labelledby="heading" hidden></section>
+      <div id="toast" role="status"></div>
+      <div id="boot">
+        <img src="./assets/logo.svg" alt="Hangtime" /><span>Opening court…</span
+        ><noscript>Enable JavaScript to play.</noscript>
+      </div>
+    </main>
+    <script type="module" src="./game.js"></script>
+  </body>
+</html>
