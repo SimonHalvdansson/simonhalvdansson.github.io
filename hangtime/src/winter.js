@@ -371,12 +371,16 @@ export function winter(b, root, animate) {
       parkLamp(b, x + s * 2, -0.527, z, 0.89)
       bench(b, x - s * 2.8, -0.589, z, -s * (2.561 - j * 0.055), 1.06)
     }
+    const grove = []
     for (let j = 0; j < 30; j++) {
       const z = b.r() * 55 - 18.51,
         x = s * (22 + b.r() * 33)
       if (z > 17 && z < 35 && Math.abs(x) < 31) continue
-      if (pts.every(([u, v]) => Math.hypot(u - x, v - z) > 3.976))
-        fir(b, x, -0.612, z, 0.687 + b.r() * 1.051, true, j % 3 ? 0 : 1)
+      const scale = 0.687 + b.r() * 1.051
+      if (pts.some(([u, v]) => Math.hypot(u - x, v - z) < 3.6 + scale)) continue
+      if (grove.some(([u, v, size]) => Math.hypot(x - u, z - v) < 1.56 * (scale + size))) continue
+      grove.push([x, z, scale])
+      fir(b, x, -0.612, z, scale, true, j % 3 ? 0 : 1)
     }
     // Coloured lights on the high branches, outside the flight of the ball.
     const strand = (t) => [

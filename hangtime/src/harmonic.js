@@ -1,6 +1,6 @@
 import { T, box, pipe, flat, mesh, group, canvasTexture, TAU } from './kit.js'
 import { seal, metal, slab, face, rounded, label, grad, torus, disk, small, halo } from './detail.js'
-import pictures from '../assets/posts.webp'
+import { courtArt } from './art.js'
 
 // Both displays run from the local rally. These are fictional articles, never
 // network requests. Their palettes, density, nesting and action rows are
@@ -323,8 +323,7 @@ function talk(root, x, y, z, animate) {
   })
 }
 export function forum(still, root, animate) {
-  const img = new Image()
-  img.src = pictures
+  const img = courtArt('harmonic')
   for (const i of [0, 1]) {
     const d = i ? 1 : -1
     device(still, root, i, img, animate)

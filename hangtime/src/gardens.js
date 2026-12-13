@@ -88,8 +88,16 @@ export function broadleaf(b, x, y, z, s, kind = 'park', detail = 1) {
   const bark = kind === 'birch' ? 0xfff0dd : kind === 'pink' ? 0x62363b : 0x654030
   const crown = palettes[kind],
     willow = kind === 'willow',
-    height = kind === 'birch' ? 1.35 : 1
-  tree.tower(bark, 0, 1.14, 0, 0.12, 0.235, 2.62, 6, WOOD)
+    height = kind === 'birch' ? 1.31 : 1,
+    spread = kind === 'birch' ? 0.72 : willow ? 1 : 0.9
+  tree.tower(bark, 0, 1.14, 0, 0.112, 0.222, 2.62, detail ? 10 : 6, WOOD)
+  if (kind === 'birch' && detail) {
+    // Stagger the dark marks around the tapered white trunk.
+    for (let i = 0; i < 16; i++) {
+      const h = 0.16 + 0.116 * i
+      tree.at(0, h, 0, i * 2.4).pane(0x554142, 0, 0, 0.22 - h * 0.042, 0.066 + 0.038 * (i % 3), 0.047)
+    }
+  }
   if (!detail) {
     tree.turn(
       crown[2],
@@ -98,13 +106,15 @@ export function broadleaf(b, x, y, z, s, kind = 'park', detail = 1) {
       0,
       [
         [0, 0],
-        [0.63, 1.56, 1.43, crown[0]],
-        [2.12, 1.73, 1.79, crown[1]],
-        [3.24, 1.06, 0.98, crown[2]],
-        [3.72, 0, 0, crown[3]]
+        [0.68 * height, 1.45 * spread, 1.52 * spread, crown[0]],
+        [1.94 * height, 1.84 * spread, 1.79 * spread, crown[1]],
+        [3.19 * height, 1.17 * spread, 1.1 * spread, crown[2]],
+        [3.65 * height, 0, 0, crown[3]]
       ],
-      7,
-      LEAF
+      10,
+      LEAF,
+      0,
+      true
     )
     return
   }
@@ -112,12 +122,17 @@ export function broadleaf(b, x, y, z, s, kind = 'park', detail = 1) {
   for (let j = 0; j < count; j++) {
     const a = j * 2.39996,
       f = j / (count - 1),
-      r = (1 - f ** 1.94) * (1.47 + b.r() * 0.42)
+      r = spread * (1 - f ** 1.94) * (1.47 + b.r() * 0.42)
     const ax = r * Math.cos(a),
       az = r * Math.sin(a),
       h = height * (2.4 + f * 1.57 + b.r() * 0.4)
-    if (j < 6) tree.beam(bark, [0, 0.91 + j * 0.181, 0], [ax, h, az], 0.117, 0.117, WOOD)
-    const wide = 1.14 + b.r() * 0.44,
+    if (j < 6) {
+      const fork = [ax * 0.45, h * 0.68, az * 0.45]
+      tree.beam(bark, [0, 0.91 + j * 0.116, 0], fork, 0.134, 0.134, WOOD)
+      tree.beam(bark, fork, [ax, h, az], 0.09, 0.09, WOOD)
+      if (detail === 2) tree.beam(bark, fork, [ax - az * 0.38, h - 0.16, az + ax * 0.38], 0.065, 0.065, WOOD)
+    }
+    const wide = spread * (1.14 + b.r() * 0.44),
       colour = tint(crown[1 + (f > 0.37) + (f > 0.77)], 0.91 + b.r() * 0.117)
     tree.stone(
       colour,
@@ -127,7 +142,7 @@ export function broadleaf(b, x, y, z, s, kind = 'park', detail = 1) {
       wide,
       (0.85 + 0.28 * b.r()) * height,
       wide * 0.94,
-      detail === 2 ? 8 : 5,
+      detail === 2 ? 10 : 7,
       LEAF
     )
     if (detail === 2) {
@@ -144,9 +159,9 @@ export function broadleaf(b, x, y, z, s, kind = 'park', detail = 1) {
       )
       for (let k = 0; k < 4; k++) {
         const angle = b.r() * TAU
-        const q = wide * 0.96
+        const q = wide * 0.87
         const p = tree.at(ax + Math.cos(angle) * q, h + 0.12 + b.r() * 0.56, az + Math.sin(angle) * q)
-        p.stone(tint(colour, 0.98 + b.r() * 0.135), 0, 0, 0, 0.398, 0.355, 0.396, 5, LEAF)
+        p.stone(tint(colour, 0.98 + b.r() * 0.135), 0, 0, 0, 0.47, 0.416, 0.452, 5, LEAF)
       }
     }
     if (willow) {
@@ -169,54 +184,48 @@ export function broadleaf(b, x, y, z, s, kind = 'park', detail = 1) {
 }
 export function fir(b, x, y, z, s, snow = false, lod = 1) {
   const g = b.at(x, y, z, b.r() * TAU, s)
-  g.tower(0x4b3839, 0, 1.27, 0, 0.105, 0.187, 2.76, 7, WOOD)
-  for (let i = 0; i < (lod ? 4 : 3); i++) {
-    const w = 1.54 - i * 0.25,
-      h = 1.04 + i * (lod ? 0.805 : 1.05),
-      top = lod ? 1.98 : 2.43
-    const col = [0x144346, 0x145b4b, 0x1b7256, 0x237f5f][i],
-      ice = i > 1 ? 0xeaf6ff : 0xcad9ff
-    const spin = i * 0.76,
-      n = lod ? 10 : 7
-    g.turn(
-      col,
-      0,
-      h,
-      0,
-      [
-        [-0.09, w * 0.32],
-        [0.05, w],
-        [top, 0]
-      ],
-      n,
-      LEAF,
-      spin
-    )
-    if (snow)
-      g.turn(
-        ice,
-        0,
-        h,
-        0,
-        [
-          [0.23, w * 0.84],
-          [0.34, w * 0.951],
-          [0.73, w * 0.68],
-          [top + 0.173, 0]
-        ],
-        n,
-        SNOW,
-        spin
-      )
-    if (lod === 2)
-      for (let j = 0; j < 8; j++) {
-        const a = (j * TAU) / 8 + spin,
-          dx = Math.sin(a) * w,
-          dz = Math.cos(a) * w
-        const p = g.at(dx * 0.815, h + 0.102 + (j % 3) * 0.058, dz * 0.815, a)
-        p.stone(col, 0, 0.026, 0, w * 0.373, 0.28, w * 0.529, 5)
-        if (snow) p.stone(ice, 0, 0.224, 0.012, w * 0.342, 0.253, w * 0.472, 6, SNOW)
+  g.tower(0x4b3839, 0, 1.27, 0, 0.105, 0.187, 2.76, lod ? 10 : 6, WOOD)
+  // Each tier has a dark underside, drooping branch tips and a lighter
+  // shoulder. Snow follows the same boughs so it never floats above them.
+  const n = [12, 24, 36][lod],
+    tiers = 3 + lod
+  const width = 1.39 + 0.11 * Math.sin(g.yaw * 3)
+  for (let i = 0; i < tiers; i++) {
+    const f = i / (tiers - 1)
+    const w = width * (1 - 0.56 * f)
+    const h = 1.16 + f * (lod ? 2.92 : 2.54)
+    const top = (lod ? 2.1 : 2.46) - 0.68 * f
+    const col = tint(0x22785b, 0.65 + f * 0.47)
+    const coat = snow ? tint(0xecf7ff, 0.88 + f * 0.12) : col
+    const apex = g.curved(0, h + top, 0, 0, 1, 0)
+    const base = g.pt(0, h + 0.17, 0)
+    const tips = [],
+      lip = [],
+      crown = []
+    for (let j = 0; j < n; j++) {
+      const a = (j * TAU) / n + i * 0.73
+      const sx = Math.sin(a),
+        sz = Math.cos(a)
+      const wave = Math.sin(3 * a + i + g.yaw) + 0.42 * Math.sin(5 * a - i)
+      const lobe = Math.cos((j * Math.PI) / (lod ? 2 : 1))
+      const r = w * (0.953 + 0.093 * lobe + 0.082 * wave)
+      const y = h - 0.103 * lobe + wave * 0.123
+      tips.push(g.curved(r * sx, y, r * sz, sx, -0.3, sz))
+      if (snow) lip.push(g.curved(r * sx * 0.92, y + 0.245, r * sz * 0.92, sx, 0.23, sz))
+      if (lod || snow) {
+        const radius = r * 0.49 + w * 0.27
+        crown.push(g.curved(radius * sx, (h + y) / 2 + top * 0.34, radius * sz, sx, 0.86, sz))
       }
+    }
+    const rim = snow ? lip : tips
+    const ring = crown.length ? crown : rim
+    for (let j = 0; j < n; j++) {
+      const k = (j + 1) % n
+      g.buf.emit(tint(col, 0.68), LEAF, base, tips[k], tips[j])
+      if (snow) g.buf.emit(col, LEAF, tips[j], tips[k], lip[k], lip[j])
+      if (crown.length) g.buf.emit(coat, snow ? SNOW : LEAF, rim[j], rim[k], crown[k], crown[j])
+      g.buf.emit(coat, snow ? SNOW : LEAF, ring[j], ring[k], apex)
+    }
   }
 }
 export function bushes(b, x, y, z, s, kind = 'park', count = 7) {

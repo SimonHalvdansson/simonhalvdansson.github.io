@@ -50,26 +50,43 @@ test('every flight takes the short arc, covers both scene cuts, and lands once',
       assert.ok(Math.abs(d) <= 3)
       travel.start(a, b)
       const { globe } = travel
-      assert.ok(globe.trajectory(1).distanceTo(globe.endpoint) < 0.02)
-      for (const f of [0, 0.36, 0.5, 0.79, 1]) {
-        globe.draw(render, f, 0.476)
-        assert.ok(Number.isFinite(globe.travel.plane.position.length()))
-        assert.ok(globe.route.count <= globe.route.instanceMatrix.count)
-      }
-      let prev = shot(0, a, b),
-        cuts = 0
-      for (let j = 1; j <= 320; j++) {
-        const s = travel.advance(1 / 60)
-        assert.ok(s.t >= prev.t)
-        if (s.world !== prev.world) {
-          cuts++
-          assert.ok(s.mist > 0.996 && prev.mist > 0.996)
+      for (const aspect of [0.476, 16 / 9]) {
+        let yaw
+        for (const f of [0, 0.2, 0.36, 0.5, 0.66, 0.79, 1]) {
+          globe.draw(render, f, aspect)
+          const angle = globe.world.rotation.y
+          if (yaw !== undefined) assert.ok((yaw - angle) * d >= 0)
+          yaw = angle
+          assert.equal(globe.world.rotation.z, 0)
+          if (f === 0.66) {
+            assert.ok(globe.pin.visible)
+            globe.cam.updateMatrixWorld()
+            const pin = globe.pin.position.clone().project(globe.cam)
+            assert.ok(Math.abs(pin.x) < 1 && Math.abs(pin.y) < 1)
+          }
         }
-        if (prev.landed) assert.ok(s.landed)
-        prev = s
+        const target = globe.endpoint.clone().applyMatrix4(globe.world.matrixWorld)
+        assert.ok(Math.hypot(target.x, target.y) < 1e-6 && target.z > 0)
+        assert.ok(!globe.pin.visible)
       }
-      assert.equal(cuts, 2)
-      assert.ok(prev.world && prev.landed && prev.done && !prev.caption && !prev.altitude)
+      assert.ok(shot(Math.abs(d) === 1 ? 1.7 : 2, a, b).done)
+      for (const hz of [30, 60, 120]) {
+        travel.start(a, b)
+        let prev = travel.state,
+          cuts = 0
+        for (let j = 0; j < 2 * hz; j++) {
+          const s = travel.advance(1 / hz)
+          assert.ok(s.t >= prev.t)
+          if (s.world !== prev.world) {
+            cuts++
+            assert.ok(s.mist > 0.996 && prev.mist > 0.996)
+          }
+          if (prev.landed) assert.ok(s.landed)
+          prev = s
+        }
+        assert.equal(cuts, 2)
+        assert.ok(prev.world && prev.landed && prev.done && !prev.caption && !prev.altitude)
+      }
     }
 })
 test('a drag, a pinch and a hidden-controls tap are distinct actions in Explore', () => {

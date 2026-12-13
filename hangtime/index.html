@@ -16,6 +16,13 @@
     <link rel="preload" href="./assets/rubik-italic.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./assets/logo.svg" as="image" />
     <link rel="stylesheet" href="./game.css" />
+    <link rel="preload" as="image" href="./assets/stockholm.webp" fetchpriority="low" />
+    <link rel="preload" as="image" href="./assets/lund.webp" fetchpriority="low" />
+    <link rel="preload" as="image" href="./assets/tyreso.webp" fetchpriority="low" />
+    <link rel="preload" as="image" href="./assets/ntnu.webp" fetchpriority="low" />
+    <link rel="preload" as="image" href="./assets/bcg.webp" fetchpriority="low" />
+    <link rel="preload" as="image" href="./assets/harmonic.webp" fetchpriority="low" />
+    <link rel="preload" as="image" href="./assets/varmdo.webp" fetchpriority="low" />
   </head>
   <body>
     <main id="app">
@@ -102,7 +109,7 @@
             <span data-ico="ChevronRight"></span>
           </button>
         </nav>
-        <span id="tourHint">CPU vs CPU</span>
+        <span id="tourHint"></span>
         <button id="viewToggle" class="cta" data-action="view">
           <span data-ico="Orbit"></span><span id="viewLabel">Explore</span>
         </button>
@@ -119,7 +126,7 @@
           <div id="score">
             <div><small>YOU</small> <b id="mine">0</b></div>
             <div id="time">1:40</div>
-            <div><b id="theirs">0</b><small id="opponent">CPU</small></div>
+            <div><b id="theirs">0</b><small id="opponent"></small></div>
           </div>
           <div id="training" hidden>
             <span id="touches">0 touches</span

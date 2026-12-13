@@ -1,13 +1,11 @@
 import { T, TAU, V, group, flat, mesh, oval } from './kit.js'
 import { islets, R, STEP, latitudes } from './islets.js'
-import { clamp, rng } from './sim.js'
+import { rng } from './sim.js'
 import { seal, torus, gold, halo } from './detail.js'
-import { courier } from './airmail.js'
 
 const mix = T.MathUtils.lerp,
   smooth = T.MathUtils.smoothstep
 const at = (a, b, x) => smooth(x, a, b)
-const wave = (x) => Math.sin(Math.PI * clamp(x, 0, 1))
 const noise = `
   float hash(vec2 p){
     vec3 n=fract(p.xyx*.1031);
@@ -36,7 +34,7 @@ function cosmos(root, u) {
         gl_Position=vec4(coord,0.,1.);
       }`,
       fragmentShader: `
-      uniform float clock,aspect,radius,offset;
+      uniform float clock,aspect,radius;
       varying vec2 coord;
       ${noise}
       vec3 stars(vec2 p,float k){
@@ -54,7 +52,7 @@ function cosmos(root, u) {
         vec2 p=coord*vec2(aspect,1.);
         float f=noise2(p*2.42+clock*.031)+.43*noise2(p*5.+12.52)+.12*noise2(p*11.);
         vec3 c=mix(vec3(.001,.002,.021),vec3(.009,.021,.151),clamp(f*.67+.1,0.,1.));
-        float halo=abs(length(p+vec2(0,offset))-radius);
+        float halo=abs(length(p)-radius);
         c+=vec3(.055,.229,.643)*(exp(-halo*7.)*.714+exp(-halo*31.)*.86);
         c+=vec3(.014,.006,.07)*max(0.,p.x*p.y);
         c+=stars(p+clock*.005,10.)+stars(p*.817+clock*.014,28.);
@@ -73,25 +71,28 @@ function sea(parent, u) {
     new T.ShaderMaterial({
       uniforms: u,
       vertexShader: `
-      varying vec3 mat,eye,n;
+      varying vec3 mat,n;
       void main(){
         vec4 v=modelViewMatrix*vec4(position,1.);
-        eye=-v.xyz;n=normalMatrix*normal;
+        n=normalMatrix*normal;
         mat=position;
         gl_Position=projectionMatrix*v;
       }`,
       fragmentShader: `
       uniform float clock;
-      varying vec3 mat,eye,n;
+      varying vec3 mat,n;
       ${noise}
       void main(){
-        vec3 v=normalize(eye),q=normalize(n);
+        vec3 v=vec3(0.,0.,1.),q=normalize(n);
         float side=clamp(dot(q,v),0.,1.),rim=1.-side;
-        vec2 p=vec2(7.36*atan(mat.x,mat.z),mat.y)+mat.z*vec2(.07,.013);
-        vec2 st=p*vec2(5.9,17.2)+1.32*noise2(p*2.71+clock*.06)+.476*sin(p*.708);
-        float a=noise2(st+vec2(clock*.42,-clock*1.19));
-        float b=noise2(st*1.773-vec2(clock*1.1,-.41*clock));
-        float c=noise2(p*.62+mat.z*.43+clock*.029);
+        // Cross two wave fields in object space. Longitude would wrap
+        // abruptly along the meridian behind the starting court.
+        vec2 p=mat.xy+mat.z*vec2(.64,.103);
+        vec2 r=mat.zy-mat.x*vec2(.64,.096);
+        float drift=1.32*noise2(p*2.71+clock*.06)+.476*sin(r.y*.708);
+        float a=noise2(p*vec2(5.9,17.2)+drift+vec2(clock*.42,-clock*1.19));
+        float b=noise2(r*vec2(8.3,22.6)+drift-vec2(clock*1.1,-.41*clock));
+        float c=noise2(p*.62+r*.43+clock*.029);
         float band=.71*a+.38*b;
         vec3 sun=normalize(vec3(-.56,.72,.14));
         vec3 normal=normalize(q+vec3(a-.5,b-.5,0.)*.34);
@@ -148,14 +149,15 @@ function clouds(root) {
   rings.rotation.z = -0.105
   return (t, aspect, k) => {
     rings.rotation.y = t * 0.047
-    rings.visible = k > 0.82
+    rings.visible = k > 0.65
+    for (const loop of rings.children) loop.material.opacity = 0.27 * at(0.65, 1, k)
     for (const [i, { g, x, y, z, size }] of formations.entries()) {
       g.visible = k > 0.43
       if (!g.visible) continue
       g.position.set(
         R * x + (t - 2) * (i % 2 ? 1 : -1) * 0.33,
         (R * y + 0.31 * Math.cos(i + t)) * Math.max(1, 0.91 / aspect),
-        z
+        z - 12
       )
       g.scale.setScalar(size * 1.214 * at(0.43, 0.99, k))
     }
@@ -190,25 +192,23 @@ export class Globe {
   constructor() {
     const scene = (this.scene = new T.Scene())
     const world = (this.world = group(scene))
-    this.cam = new T.PerspectiveCamera(31, 1, 0.056, 148)
+    // A parallel projection keeps the small buildings at the limb in
+    // proportion while the camera pulls out and the planet turns.
+    this.cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 64)
+    this.cam.position.z = 32
     const u = (this.uniforms = {
       clock: { value: 0 },
       aspect: { value: 1 },
-      radius: { value: 1 },
-      offset: { value: 0 }
+      radius: { value: 1 }
     })
     cosmos(scene, u)
     sea(world, u)
     islets(world)
     this.cloud = clouds(scene)
-    this.travel = courier(scene)
     this.pin = marker(scene)
     this.beacons = [0, 1].map(() =>
       torus(world, flat(0xffdb38, { transparent: true, depthWrite: false }), 0, 0, 0, 1, 0.037, false, 64)
     )
-    const path = (this.route = new T.InstancedMesh(new T.SphereGeometry(1, 10, 8), flat(0xfff8df), 54))
-    path.frustumCulled = false
-    world.add(path)
     const light = (this.key = new T.DirectionalLight(0xffede0, 2.171))
     light.position.set(-8, 8, 10)
     light.castShadow = true
@@ -226,14 +226,8 @@ export class Globe {
   start(from, to) {
     this.startL = from * STEP
     this.delta = STEP * distance(from, to)
-    this.sign = Math.sign(this.delta)
     this.startLat = latitudes[from]
     this.endLat = latitudes[to]
-    this.from = from
-    this.to = to
-    this.n = 22 + Math.round(9 * Math.abs(this.delta))
-    this.path = []
-    for (let i = 0; i < this.n; i++) this.path.push(this.trajectory(i / (this.n - 1)))
     const normal = radial(V(), this.startL + this.delta, this.endLat, 1)
     this.endpoint = normal.clone().multiplyScalar(R + 0.81)
     for (const o of this.beacons) {
@@ -241,85 +235,36 @@ export class Globe {
       o.position.copy(normal).multiplyScalar(R + 0.29)
     }
   }
-  trajectory(t) {
-    const x = at(0, 1, t)
-    const lat = mix(this.startLat, this.endLat, x)
-    const rise = wave(t) ** 0.791
-    const h = mix(lat, 0.414, rise)
-    return radial(V(), this.startL + this.delta * x, h, R + 0.823 + 3.354 * rise)
-  }
-  draw(renderer, t, aspect, quality = true) {
-    // t runs from the first close-up over the departure court to the
-    // descending shot through the clouds over the new neighborhood.
-    const { cam, scene, world, uniforms: u, travel, route, pin } = this
-    const fly = at(0.118, 0.858, t),
-      k = at(0, 0.298, t) * (1 - at(0.734, 1, t))
-    const ease = at(0.016, 0.991, t)
-    const far = 28.976 / Math.min(1, aspect * 0.952)
-    cam.aspect = aspect
-    cam.position.set(0, 0, mix(R + 3.66, far, k))
+  draw(renderer, t, aspect) {
+    const { cam, scene, world, uniforms: u, pin } = this
+    const turn = at(0.13, 0.87, t)
+    const wide = at(0, 0.34, t) * (1 - at(0.66, 1, t))
+    const half = mix(1.75, 10.62, wide) / Math.min(1, aspect)
+    cam.right = half * aspect
+    cam.left = -cam.right
+    cam.top = half
+    cam.bottom = -half
     cam.updateProjectionMatrix()
-    const bob = Math.sin(fly * Math.PI * 2)
-    const h = mix(this.startLat, this.endLat, ease)
-    world.rotation.set(
-      h * (1 - k) + 0.036 * k,
-      -this.startL - this.delta * fly - this.sign * 0.228 * bob,
-      -0.052 * wave(t) * this.sign,
-      'ZXY'
-    )
-    world.position.y = -1.129 * k
+    // Tilt the whole globe to show the facades. Each miniature stays
+    // perpendicular to its island, including islands seen in profile.
+    const lat = mix(this.startLat, this.endLat, turn)
+    world.rotation.set(mix(lat, -0.23, wide), -this.startL - this.delta * turn, 0, 'XYZ')
     world.updateMatrixWorld()
-    const half = cam.position.z * Math.tan((cam.fov * Math.PI) / 360)
-    u.radius.value = (R / half) * 1.032
-    u.offset.value = -world.position.y / half
-    u.clock.value = t * 2.28
+    u.radius.value = R / half
+    u.clock.value = t * 1.38
     u.aspect.value = aspect
-    this.cloud(t * 2.68, aspect, k)
-    // The plane flies in the rotating planet's local space. It banks with
-    // the turn; the prop and trail stay independent of the planet's spin.
-    const plane = travel.plane
-    plane.position.copy(this.trajectory(fly)).applyMatrix4(world.matrixWorld)
-    const s = at(0.13, 0.289, t) * (1 - at(0.704, 0.851, t))
-    plane.visible = s > 0.004
-    if (plane.visible) {
-      plane.rotation.set(
-        this.sign * (0.508 - 0.096 * bob),
-        this.sign > 0 ? -0.584 : Math.PI + 0.584,
-        0.154 * bob - 0.086,
-        'YXZ'
-      )
-      plane.scale.setScalar(s * 0.883)
-      plane.scale.z *= this.sign
-      travel.animate(t * 2.19)
-    }
-    const p = this.endpoint.clone().applyMatrix4(world.matrixWorld)
-    pin.position.copy(p)
-    pin.position.y += 1.539 + 0.12 * Math.sin(t * 21)
-    pin.rotation.y = -0.36 * this.sign + 0.394 * Math.cos(14 * t)
-    const pop = at(0.312, 0.514, t) * (1 - at(0.784, 0.87, t)) * at(1.12, 4.136, p.z)
-    const clearance = plane.visible
-      ? at(0.44, 2.09, Math.abs(plane.position.x - p.x) + 0.35 * Math.abs(plane.position.y - p.y - 1.55))
-      : 1
-    pin.scale.setScalar(pop * (1.286 + 0.091 * Math.sin(24 * t)) * clearance)
-    pin.visible = pop * clearance > 0.01
+    this.cloud(t * 1.68, aspect, wide)
+    const p = pin.position.copy(this.endpoint).applyMatrix4(world.matrixWorld)
+    const pop = at(0.29, 0.5, t) * (1 - at(0.73, 0.87, t)) * at(1.12, 4.136, p.z)
+    p.y += 1.81 + 0.1 * Math.sin(t * 16)
+    pin.scale.setScalar(pop * 1.31)
+    pin.visible = pop > 0.01
     for (const [i, o] of this.beacons.entries()) {
       o.visible = pop > 0.01
       const f = (i * 0.5 + t * 3.18) % 1
       o.scale.setScalar(2.461 + f * 0.61)
       o.material.opacity = 0.49 * (1 - f) * pop
     }
-    const dummy = new T.Object3D()
-    route.count = 0
-    for (const [i, v] of this.path.entries()) {
-      const alpha = i / (this.n - 1)
-      const factor = at(-0.051, 0.026, fly - alpha) * at(-0.76, -0.59, alpha - fly) * s
-      if (factor < 0.011) continue
-      dummy.position.copy(v)
-      dummy.scale.setScalar(factor * 0.0601)
-      dummy.updateMatrix()
-      route.setMatrixAt(route.count++, dummy.matrix)
-    }
-    route.instanceMatrix.needsUpdate = true
     renderer.shadowMap.autoUpdate = true
     renderer.clear()
     renderer.render(scene, cam)

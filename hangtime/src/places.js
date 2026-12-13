@@ -159,11 +159,12 @@ export function buildPlace(root, c, world) {
         for (let k = 0; k < 15; k++) {
           const x = s * (11.33 + r() * 10.2),
             z = k * 2.53 - 16.365
-          if (Math.hypot(Math.abs(x) - 20.193, z + 11.61) < 4.358) continue
           const scale = 0.61 + r() * 0.94
+          if (Math.hypot(Math.abs(x) - 20.193, z + 11.61) < 4.1 + scale) continue
+          if (trees.some(([u, v, s]) => Math.hypot(x - u, z - v) < 1.56 * (s + scale))) continue
           fir(world, x, -0.412, z, scale, true, k % 3 === 0 || Math.abs(x) < 15 ? 2 : 1)
           trees.push([x, z, scale])
-          oval(still, 0xe0eaff, x, -0.54, z, 3, 0.625, 2.5, 10)
+          oval(still, 0xe0eaff, x, -0.59, z, 1.94 * scale, 0.46, 1.67 * scale, 20)
         }
         for (let k = 0; k < 5; k++) lamps(still, s * 10.15, k * 5.8 - 12)
       }
@@ -173,10 +174,10 @@ export function buildPlace(root, c, world) {
       school(world, root, animate)
       for (let s of [-1, 1]) {
         hoop(still, s)
-        for (let i = 0; i < 9; i++) {
-          const x = s * (14.21 + r() * 2.37),
-            z = -14.537 + i * 3.672,
-            scale = 0.877 + r() * 0.554
+        for (let i = 0; i < 6; i++) {
+          const x = s * (12.97 + r() * 0.91),
+            z = -14.537 + i * 5.653,
+            scale = 0.845 + r() * 0.244
           broadleaf(world, x, -0.58, z, scale, i % 2 ? 'maple' : 'amber', i < 4 ? 2 : 1)
           trees.push([x, z, scale])
         }

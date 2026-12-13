@@ -179,7 +179,40 @@ function gravel(b, pts, d) {
   lawn(b, d, 0.012, path, [], GRASS)
   bank(b, path, 0.012, 0xb9945e, d)
 }
+// A single planting plan covers the gardens, islands and both shores.
+// Reserve the houses and roads before filling gaps with smaller trees.
+function woodland(b) {
+  const occupied = [],
+    roads = []
+  const reserve = (x, z, radius) => occupied.push({ x, z, radius })
+  function road(points, width) {
+    for (let i = 1; i < points.length; i++) {
+      const [x, z] = points[i - 1]
+      const dx = points[i][0] - x,
+        dz = points[i][1] - z
+      roads.push({ x, z, dx, dz, width })
+    }
+    return points
+  }
+  function plant(x, z, scale, type = 'fir', detail = 1, y = 0.04) {
+    const radius = scale * (type === 'fir' ? 1.53 : !detail ? 1.5 : type === 'birch' ? 2.22 : 2.77)
+    for (const site of occupied)
+      if ((x - site.x) ** 2 + (z - site.z) ** 2 < (radius + site.radius) ** 2) return
+    for (const path of roads) {
+      const { dx, dz, width } = path
+      const u = x - path.x,
+        v = z - path.z
+      const t = Math.max(0, Math.min(1, (u * dx + v * dz) / (dx * dx + dz * dz)))
+      if (Math.hypot(u - t * dx, v - t * dz) < width / 2 + 0.56) return
+    }
+    reserve(x, z, radius)
+    if (type === 'fir') fir(b, x, y, z, scale, false, detail)
+    else broadleaf(b, x, y, z, scale, type, detail)
+  }
+  return { reserve, road, plant }
+}
 export function drevviken(b, root, animate) {
+  const trees = woodland(b)
   const coast = outline(
     [
       [-37, -46],
@@ -259,6 +292,7 @@ export function drevviken(b, root, animate) {
   lawn(b, 0xf5cd80, 0.065, beach, [], PAVE)
   bank(b, beach, 0.066, 0xce9d58, 0xf1c474)
   // Beach store and small clearings along the two arms of the bay.
+  trees.reserve(-17.711, -25.321, 3.53)
   boatshed(b.at(-17.711, 0.093, -25.321, 0.23, 1.017))
   cafe(b.at(-11.986, 0.113, -22.115, 0.29, 0.909), 2, 0xe94839)
   const sign = b.at(-9.329, -0.278, -18.179, 0.253)
@@ -353,19 +387,23 @@ export function drevviken(b, root, animate) {
   )
   street(
     b,
-    [
-      [-29, -53.141],
-      [-10.224, -48.179],
-      [9.84, -46.832],
-      [28.13, -35.112],
-      [47.938, -32.926],
-      [67.143, -41.39]
-    ],
+    trees.road(
+      [
+        [-29, -53.141],
+        [-10.224, -48.179],
+        [9.84, -46.832],
+        [28.13, -35.112],
+        [47.938, -32.926],
+        [67.143, -41.39]
+      ],
+      3.856
+    ),
     3.856,
     0.166
   )
   for (let i = 0; i < 7; i++) {
     const p = b.at(-15.654 + i * 10.986, 0.144, -59.646 + b.r() * 3.971)
+    trees.reserve(p.x, p.z, 4)
     villa(p, p.pick(palette), 0)
     path(
       p,
@@ -378,6 +416,7 @@ export function drevviken(b, root, animate) {
     )
     if (i % 2 === 0) car(p, 4.61, 0.029, 4.697, HALF, p.pick(paint), 0.81)
   }
+  const gardens = []
   for (const [x, z, a, s] of [
     [-21.11, -36.074, 0.37, 1.342],
     [-10.79, -37.249, -0.113, 1.465],
@@ -397,7 +436,8 @@ export function drevviken(b, root, animate) {
     fence(p, [-3.132, 0, 5.776], [-1.322, 0, 5.776], 0.833, cream, 0.065, 0.329)
     fence(p, [3.221, 0, 5.776], [1.33, 0, 5.776], 0.833, cream, 0.065, 0.361)
     bushes(p, -3.867, 0.026, 3, 0.826, 'park', 6)
-    fir(p, 4.277, 0.013, 1.651, 1.016, false, 1)
+    trees.reserve(x, z, 3.9 * s)
+    gardens.push(p.at(5.13, 0, 1.89))
   }
   parkLamp(b, -14.066, 0.106, -23.326, 0.723)
   parkLamp(b, 2.018, 0.111, -23.913, 0.943)
@@ -417,38 +457,40 @@ export function drevviken(b, root, animate) {
       7
     )
   }
-  for (const [x, z, h] of [
-    [-24, -24, 1.836],
-    [-19, -29.169, 1.891],
-    [-13, -26.843, 1.211],
-    [7.197, -24.751, 1.418],
-    [13.639, -22.243, 1.566],
-    [17.915, -14.648, 1.542],
-    [16.937, -8.743, 2.182],
-    [20.043, -4.16, 1.094],
-    [-28.973, 7.331, 1.76]
+  // Keep sightlines across the beach to the villas. The birches used to
+  // share almost the same position as every spruce along this shore.
+  for (const [x, z, h, type] of [
+    [-24.7, -28.3, 1.68],
+    [-20.1, -30.811, 1.07, 'birch'],
+    [-12.6, -26.643, 1.098],
+    [7.197, -25.251, 1.06, 'birch'],
+    [13.439, -22.243, 1.492],
+    [16.315, -16.248, 1.14, 'birch'],
+    [17.437, -9.343, 1.914],
+    [21.043, -5.16, 1.029],
+    [-30.473, 7.331, 1.37, 'birch'],
+    [-32.3, 12.947, 1.53]
   ]) {
-    fir(b, x, 0.093, z, h, false, 2)
-    broadleaf(b, x + 1.281, 0.092, z - 1.842, h * 0.811, 'birch', 2)
-    bushes(b, x - 0.919, 0.038, z + 0.87, 0.803, 'lime')
+    trees.plant(x, z, h, type, 2, 0.09)
+    bushes(b, x - 0.919, 0.038, z + 0.87, 0.749, 'lime')
   }
+  lakeside(b, root, animate, inside, outer, coast, trees)
+  for (const p of gardens) trees.plant(p.x, p.z, 0.92 * p.scale)
   // The forest falls away to a lower treeline at the sun.
   for (let j = 0; j < 182; j++) {
     const x = (b.r() - 0.36) * 99,
       z = -27.762 - b.r() * 53.143
     if (!inside(x, z, coast)) continue
-    if (Math.min(Math.abs(z + 47.6), Math.abs(z + 40 + (x - 19) * 0.24)) < 3.18) continue
-    if (j % 5 === 0 && Math.abs(x) > 19 && z < -33)
-      broadleaf(b, x, 0.001, z, 1.12 + b.r() * 0.768, 'birch', 0)
+    if (j % 5 === 0 && Math.abs(x) > 19 && z < -33) trees.plant(x, z, 1.12 + b.r() * 0.768, 'birch', 0)
     else if (z < -61.827 || x > 26 || x < -25 || (z < -41.47 && z > -45.429))
-      fir(b, x, 0.009, z, (Math.abs(x) > 6 ? 1.295 : 0.877) + b.r() * 1.253, false, 0)
+      trees.plant(x, z, (Math.abs(x) > 6 ? 1.295 : 0.877) + b.r() * 1.253, 'fir', 0)
   }
   for (let j = 0; j < 97; j++) {
     const a = (j * TAU) / 97,
       x = Math.cos(a) * (53 + 12 * b.r()),
       z = Math.sin(a) * (55 + 7 * b.r())
     if (!inside(x, z, outer) || Math.abs(x + 54) < 2.85 || Math.abs(z - 51) < 5.67) continue
-    fir(b, x, 0.001, z, 1.061 + b.r() * 1.372, false, 0)
+    trees.plant(x, z, 1.061 + b.r() * 1.372, 'fir', 0)
   }
   for (const [x, z] of [
     [14.52, -8],
@@ -486,9 +528,17 @@ export function drevviken(b, root, animate) {
       ],
       14
     )
-    for (let j = 0; j < 5; j++) {
-      const a = (TAU * j) / 5
-      fir(isle, 0.543 * w * Math.sin(a), 0.172, 0.45 * d * Math.cos(a), 0.68 + 0.825 * b.r(), false, 1)
+    const count = w > 6 ? 4 : 3
+    for (let j = 0; j < count; j++) {
+      const a = (TAU * j) / count
+      trees.plant(
+        x + 0.56 * w * Math.sin(a),
+        z + 0.49 * d * Math.cos(a),
+        0.68 + 0.48 * b.r(),
+        'fir',
+        1,
+        0.172
+      )
       bushes(isle, 0.727 * w * Math.cos(a), 0.134, 0.598 * d * Math.sin(a), 0.71)
     }
   }
@@ -497,15 +547,14 @@ export function drevviken(b, root, animate) {
       x = 47 * Math.sin(a),
       z = 47 * Math.cos(a)
     if (inside(x, z, outer) && Math.abs(x) > 6 && Math.abs(x + 40) > 5 && Math.abs(x - 39) > 6)
-      broadleaf(b, x, 0, z, 1.682 + b.r() * 0.603, j % 2 ? 'lime' : 'royal', 1)
+      trees.plant(x, z, 1.342 + b.r() * 0.603, j % 2 ? 'lime' : 'royal')
   }
-  lakeside(b, root, animate, inside, outer, coast)
   mountains(b)
 }
 
 // A second neighbourhood across the water. The end of the fairway runs
 // between two long, rocky points with a sauna, boathouses and pontoons.
-function lakeside(b, root, animate, inside, outer, coast) {
+function lakeside(b, root, animate, inside, outer, coast, trees) {
   const rear = [
     [-67, -38],
     [-60, -27],
@@ -520,7 +569,7 @@ function lakeside(b, root, animate, inside, outer, coast) {
     [52, 44],
     [67, 52]
   ]
-  street(b, rear, 3.308, 0.143)
+  street(b, trees.road(rear, 3.308), 3.308, 0.143)
   path(
     b,
     [
@@ -559,6 +608,7 @@ function lakeside(b, root, animate, inside, outer, coast) {
   ]
   for (const [x, z, a, s] of villas) {
     const t = b.at(x, 0.041, z, a, s)
+    trees.reserve(x, z, 3.9 * s)
     villa(t, t.pick(palette), 0)
     t.plane(0x91a548, 0, 0.025, 1.63, 8.986, 9.832, GRASS)
     t.plane(0xd1b67c, -0.034, 0.048, 4.837, 1.81, 3.79, PAVE)
@@ -567,6 +617,7 @@ function lakeside(b, root, animate, inside, outer, coast) {
     if (t.r() < 0.5) car(t, -2.684, 0.076, 4.366, 0, t.pick(paint), 0.781)
   }
   const shed = (x, z, a, c, s = 0.94) => {
+    trees.reserve(x, z, 3.11 * s)
     const t = b.at(x, -0.227, z, a, s)
     t.block(0x5f4640, 0, 0.119, 0.34, 5.515, 0.658, 4.979, WOOD)
     t.block(c, 0, 1.674, 0, 4.646, 2.626, 3.562, WOOD)
@@ -642,7 +693,7 @@ function lakeside(b, root, animate, inside, outer, coast) {
         (s > 0 && z < -9.11)
       )
         continue
-      if (j % 4 === 1) fir(b, x, 0.049, z, 1.25 + b.r() * 1.236, false, 1)
+      if (j % 4 === 1) trees.plant(x, z, 1.25 + b.r() * 1.236)
       else
         b.stone(
           b.pick([0x755355, 0x856966, 0x99766b]),
@@ -659,8 +710,8 @@ function lakeside(b, root, animate, inside, outer, coast) {
     const x = -35.614 + j * 1.871,
       z = 43.742 - Math.max(0, x) * 0.251 - 3.03 * Math.cos(j * 0.18)
     if (!inside(x, z, outer) || Math.abs(x + 13) < 4 || Math.abs(x - 38) < 4 || Math.abs(x + 35) < 4) continue
-    if (j % 4 === 1) broadleaf(b, x, 0.043, z, 1.12 + b.r() * 0.59, 'birch', 1)
-    else fir(b, x, 0.064, z, 1.34 + b.r() * 1.442, false, 1)
+    if (j % 4 === 1) trees.plant(x, z, 1.12 + b.r() * 0.59, 'birch')
+    else trees.plant(x, z, 1.34 + b.r() * 1.442)
     b.stone(0x725557, x, -0.366, z - 1.112, 1.416, 1.246, 1.197)
   }
   for (let k = 0; k < 3; k++) {

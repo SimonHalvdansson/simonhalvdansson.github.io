@@ -5,9 +5,9 @@ import { clamp } from './sim.js'
 // Motion is divided at two fully occluded frames. The new neighborhood can
 // be built on the second cut without keeping two districts in GPU memory.
 export function shot(seconds, from, to) {
-  const climb = 0.711,
-    flight = 2.148 + 0.159 * Math.abs(distance(from, to)),
-    land = 0.976
+  const climb = 0.36,
+    flight = 0.78 + 0.12 * Math.abs(distance(from, to)),
+    land = 0.42
   const drop = climb + flight,
     end = drop + land
   const world = seconds < climb || seconds >= drop
@@ -21,9 +21,9 @@ export function shot(seconds, from, to) {
     t,
     elapsed: seconds,
     done: seconds >= end,
-    mist: 1 - T.MathUtils.smoothstep(a, 0.023, 0.226),
+    mist: 1 - T.MathUtils.smoothstep(a, 0.036, 0.14),
     altitude: fraction * fraction,
-    caption: t > 0.067 && t < 0.882
+    caption: t > 0.06 && t < 0.86
   }
 }
 
@@ -115,7 +115,7 @@ export class Travel {
       rad = Math.hypot(p.x, p.z - center)
     const offset = Math.atan2(Math.sin(c.rotation.y - a), Math.cos(c.rotation.y - a))
     const anchor = p.y + rad * Math.tan(c.rotation.x)
-    const turn = a + (landed ? 1 : -1) * 0.374 * k
+    const turn = a + (landed ? 1 : -1) * 0.134 * k
     const dist = rad + (Math.max(21, rad) - rad) * k + Math.sin(Math.PI * k) * 1.83
     const height = Math.max(39, p.y + 17)
     const targetY = Math.min(2.9, Math.max(1, anchor))
@@ -126,7 +126,6 @@ export class Travel {
     )
     const aim = T.MathUtils.lerp(anchor, targetY, k)
     c.rotation.set(-Math.atan2(p.y - aim, dist), turn + offset * (1 - k), c.rotation.z * (1 - k), 'YXZ')
-    c.rotateZ(0.084 * Math.sin(Math.PI * k) * (landed ? 1 : -1))
     c.fov += (Math.max(c.fov, 59) - c.fov) * k
     c.updateProjectionMatrix()
   }

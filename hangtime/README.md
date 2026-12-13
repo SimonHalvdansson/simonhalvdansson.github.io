@@ -29,7 +29,7 @@ Select the name of the location at the bottom of the lobby to open **Choose a co
 
 - **Practice** gives you unlimited time, a returning opponent, and a fresh ball on demand.
 - **Play solo** lets you set a 60, 100 or 180 second clock and one of five local opponents.
-- **Play a friend** opens a private two-player room. Choose your court first. The host picks the clock after the guest joins.
+- **Play a friend** opens a private two-player room. After the guest joins, the host can change the court and set the clock. Both players see the selected court.
 
 Follow the moving ring under the ball. The ring marks where the ball is *now*. The little gold arrow shows your aim. Contact happens automatically. Step under the center, stop and face forward to set the ball high. Chase your own set, jump as the ball descends, and dive just before contact to hit a faster, flatter shot. You may touch it more than once. Gravity increases with each touch up to the 24th contact.
 
@@ -96,7 +96,7 @@ Use the public HTTPS address for friend links. An address beginning with `127.0.
 
 1. Open the game on both devices. The host selects **Play a friend → Create room** and waits for the room to be ready.
 2. Send the seven-character code or a copied link privately. The guest can open that link or paste the code into **Play a friend**, then select **Join**.
-3. Check both portraits in the room. The host selects the duration and starts the game. Keep both tabs open. A backgrounded tab can pause play, and a sleeping device may disconnect. If that happens, create a fresh room.
+3. Check both portraits in the room. The host can select the court thumbnail to change the venue, pick a match length and start the game. Keep both tabs open. A backgrounded tab can pause play, and a sleeping device may disconnect. If that happens, create a fresh room.
 4. At the final score either player can request a rematch. The other player selects **Accept rematch**.
 
 Both players should use the same game build. The two browsers exchange their character ID, kit ID and jersey number. The host can start once the other player's choices are available. Each game builds its own models locally from this information. Room codes use [PeerJS Cloud](https://peerjs.com/client/faq) for signaling. Two tabs on the same origin can discover each other with BroadcastChannel. Gameplay goes over a WebRTC data channel. The host runs the physics at 120 Hz and sends snapshots at roughly 30 Hz. The guest predicts movement between updates and replays unacknowledged inputs. The host decides contacts and points.
@@ -150,7 +150,7 @@ Letters are prebuilt in `src/letters.json`. Regenerate them only if needed using
 | `src/main.js`, `src/interface.js`, `src/input.js`, `src/style.css` | Match flow, lobby, settings, input devices and the responsive HUD. |
 | `src/lobby.js`, `src/sign.js`, `src/veranda.js`, `src/mascot.js`, `src/face.js`, `src/plush.js` | 3D menu, raised lettering and animated player. The DOM buttons remain the keyboard and accessibility targets. |
 | `src/roster.js`, `src/features.js`, `src/back.js` | Character and kit definitions, validation, costume geometry, tails and wings. The selector uses a 5 × 4 sheet of rendered heads in roster order. |
-| `src/journey.js`, `src/globe.js`, `src/islets.js`, `src/airmail.js` | Camera transitions, globe, miniature islands and the propeller plane. |
+| `src/journey.js`, `src/globe.js`, `src/islets.js` | Camera transitions, globe, miniature islands and destination marker. |
 | `src/explore.js`, `src/viewpoints.js`, `src/clearance.js`, `src/tour-link.js` | Touch, mouse and controller tour, elevation checks, named views and links. |
 | `src/model.js`, `src/weather.js`, `src/architecture.js`, `src/gardens.js` | Indexed neighbourhood meshes in spatial cells, baked sunlight and ambient shading, water, façades and trees. |
 | `src/places.js`, `src/court.js`, `src/ground.js` | Assemble and animate the current scene. The location modules build the individual neighbourhoods. |

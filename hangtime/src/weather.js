@@ -276,6 +276,13 @@ function districtMaterial(u) {
         return m*(1.-smoothstep(4.209,8.356,y))*(.73+.27*abs(n.y));
       }
       ${noise}
+      float leaf(vec2 p){
+        float seed=hash21(floor(p));
+        vec2 uv=fract(p)-.5;
+        uv.y+=uv.x*(seed-.5)*1.9;
+        float blade=1.-smoothstep(.25,.48,length(uv*vec2(.92,1.63)));
+        return blade*(seed-.36)*(1.-smoothstep(.48,1.32,length(fwidth(p))));
+      }
       float shade(){
         if(any(greaterThan(abs(shadeUV-vec3(.5)),vec3(.499))))return 1.;
         float k=0.;
@@ -309,31 +316,49 @@ function districtMaterial(u) {
         }else if(f==3 || f==9 || f==4){
           float b=noise(P.xz*.55)+noise(P.xz*1.8)*.45+noise(P.xz*8.)*.24;
           rgb*=.694+b*.263;
-          if(f==3)rgb+=vec3(.037,.023,.0)*b;
+          if(f==3){
+            rgb+=vec3(.037,.023,.0)*b;
+            vec2 tufts=P.xz*vec2(7.2,14.6);
+            rgb*=1.+(noise(tufts)-.5)*.18*(1.-smoothstep(.5,1.6,length(fwidth(tufts))));
+          }
           if(f==4){
             vec2 cell=abs(fract(P.xz*.78)-.5);
             rgb*=1.-.145*smoothstep(.475,.497,max(cell.x,cell.y));
           }
         }else if(f==5){
-          rgb*=.92+.14*noise(q*vec2(5.1,.56));
+          vec2 grain=(abs(n.y)>.65?P.xz:q)*vec2(7.6,.73);
+          float knot=noise(grain*.47);
+          rgb*=.86+.18*knot+.13*noise(grain+1.22*knot);
         }else if(f==6){
           float incidence=1.-abs(dot(view,n));
-          rgb+=vec3(.14,.29,.39)*incidence*incidence;
-          rgb+=vec3(.083,.106,.12)*smoothstep(.63,.73,fract((q.x+q.y*.7)*.18));
+          float sky=smoothstep(-.35,.69,reflect(-view,n).y);
+          rgb+=vec3(.14,.29,.39)*incidence*incidence+vec3(.028,.077,.118)*sky;
+          float band=fract((q.x+q.y*.7)*.18);
+          rgb+=vec3(.076,.101,.134)*smoothstep(.53,.74,band)*(1.-smoothstep(.83,1.,band));
         }else if(f==7){
-          lit+=.16*vec3(.94,1.,.62);
-          vec2 leaf=(vec2(P.x*.9-P.z*.67,P.y)+n.xy*.027)*7.1;
-          vec2 cell=floor(leaf);
-          vec2 offset=fract(leaf)-.5;
-          float blade=1.-smoothstep(.26,.46,length(offset+vec2(.0,.52*offset.x)));
-          float variegation=hash21(cell);
-          float stipple=blade*(variegation-.33)*.43;
-          rgb*=.779+.32*noise(P.xz*1.65+P.y*.38)+stipple;
-          rgb+=blade*step(.87,variegation)*vec3(.081,.067,.035);
+          // Blend across all three axes to avoid stretched flecks on the
+          // tops and sides of the canopy. Fade tiny details at a distance.
+          vec3 axis=n*n;
+          vec3 uv=P*vec3(6.4,8.3,6.4);
+          float flecks=dot(axis,vec3(leaf(uv.zy),leaf(uv.xz),leaf(uv.xy)));
+          float light=noise(P.xz*1.92+P.y*.74);
+          lit+=vec3(.95,1.,.72)*(.119+.068*n.y);
+          rgb*=.764+.39*light+flecks*.55;
+          rgb+=max(0.,flecks-.21)*vec3(.15,.14,.055);
         }else if(f==8){
-          vec2 uv=abs(n.y)>.3?P.xz:q;
-          rgb*=.927+.12*noise(uv*3.);
-          rgb*=1.-.14*step(.928,fract(uv.x*1.57));
+          // Lay overlapping slate courses along each roof's ridge.
+          vec2 uv=P.xz;
+          if(abs(n.y)<.999){
+            vec2 slope=normalize(n.xz);
+            uv=vec2(dot(P.xz,vec2(slope.y,-slope.x)),P.y*length(n.xz)-n.y*dot(P.xz,slope));
+          }
+          vec2 tile=uv*vec2(2.52,2.96);
+          float detail=1.-smoothstep(.47,1.39,length(fwidth(tile)));
+          tile.x+=mod(floor(tile.y),2.)*.5;
+          vec2 edge=fract(tile);
+          float joint=max(smoothstep(.905,1.,edge.x),smoothstep(.79,1.,edge.y));
+          float lip=1.-smoothstep(.0,.13,edge.y);
+          rgb*=1.+detail*(.17*(hash21(floor(tile))-.5)-.34*joint+.2*lip);
         }else if(f==10){
           rgb*=.91+.21*noise(P.xz*vec2(.81,2.4)+clock*.49);
         }

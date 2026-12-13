@@ -201,7 +201,7 @@ export class Stage {
       { renderer: r, prefs: p } = this
     this.w = w
     this.h = h
-    this.tracking = null
+    if (this.cam.aspect !== w / h) this.tracking = null
     this.cam.aspect = w / h
     const max = p.quality === 0 ? 1 : p.quality === 2 ? 2 : this.autoRes
     r.setPixelRatio(Math.min(devicePixelRatio, max, Math.sqrt(3600000 / (w * h))))
@@ -209,10 +209,10 @@ export class Stage {
     r.shadowMap.enabled = p.quality !== 0 && !(p.quality === 1 && this.autoRes <= 0.75)
     r.shadowMap.needsUpdate = true
   }
-  reset() {
+  reset({ keepCamera = false } = {}) {
     this.renderer.shadowMap.needsUpdate = true
     this.vfx.clear()
-    this.tracking = null
+    if (!keepCamera) this.tracking = null
     this.power = 0
     this.pointAt = null
   }
@@ -358,9 +358,17 @@ export class Stage {
         } else f.pose(p, t, win, dt)
       }
       this.map.net(b, t)
+      // Wind the ball into place on the serve clock. It settles at the
+      // exact simulation radius and orientation before gravity takes over.
+      const arrival = 1 - clamp(b.delay / 0.32, 0, 1)
+      const grow = T.MathUtils.smoothstep(arrival, 0, 0.69)
+      const settle = T.MathUtils.smoothstep(arrival, 0.69, 1)
+      const scale = this.prefs.motion ? grow + 0.09 * (grow - settle) : 1
+      const twist = this.prefs.motion ? (1 - arrival) ** 2 * 1.64 : 0
       this.ball.position.set(b.x, b.y, b.z)
-      this.ball.rotation.set(b.spin, -0.35 * b.spin, 0.4 * b.spin + 0.33)
-      this.ball.visible = b.delay <= 0 && !g.finished
+      this.ball.scale.setScalar(scale)
+      this.ball.rotation.set(b.spin - twist, -0.35 * b.spin, 0.4 * b.spin + 0.33)
+      this.ball.visible = arrival > 0 && !g.finished
       this.spin.visible = this.ball.visible && b.smash > 0.07
       this.spin.position.copy(this.ball.position)
       this.spin.rotation.set(0.43, 6 * t, -0.36)
@@ -375,7 +383,9 @@ export class Stage {
       const fade = inspecting
         ? T.MathUtils.smoothstep(e.blend, 0.35, 0.94) *
           (1 - T.MathUtils.smoothstep(this.cam.position.distanceTo(this.ball.position), 6.2, 12.3))
-        : 0
+        : this.prefs.motion
+          ? 0
+          : 1 - grow
       const [shell, lining] = this.ball.children
       shell.material.transparent = fade > 0
       shell.material.opacity = 1 - fade

@@ -67,10 +67,17 @@ export function follow(cam, prev, g, local, dt, intro, yawInput = 0) {
   c.pitch = damp(c.pitch, pitch, 6.8, dt)
   c.yaw = damp(c.yaw, yaw, 9.5, dt)
   c.fov = damp(c.fov, fov, 6.4, dt)
-  const safe = b.delay > 0.21 ? c : frame(c, s, ar, b, p)
-  // Keep corrections if they widen the camera, then ease it back as above.
-  c.pitch = safe.pitch
-  c.fov = safe.fov
+  // Ease into the framing needed for a high serve before the ball appears.
+  // Blend the rendered view, not the tracking state, so the ramp runs at
+  // the same speed at 30 and 120 Hz. Keep the full correction during play.
+  const fit = ease(clamp((0.46 - b.delay) / 0.32, 0, 1))
+  const safe = fit ? frame(c, s, ar, b, p) : c
+  const viewPitch = mix(c.pitch, safe.pitch, fit)
+  const viewFov = mix(c.fov, safe.fov, fit)
+  if (fit === 1) {
+    c.pitch = viewPitch
+    c.fov = viewFov
+  }
   // A high aerial pass over the selected neighbourhood. The last few metres
   // damp out before the countdown starts. The guest flies in from the other end.
   const u = clamp(intro, 0, 1),
@@ -86,11 +93,11 @@ export function follow(cam, prev, g, local, dt, intro, yawInput = 0) {
   )
   cam.rotation.order = 'YXZ'
   cam.rotation.set(
-    -mix(c.pitch, approachPitch, k),
+    -mix(viewPitch, approachPitch, k),
     (s < 0 ? Math.PI : 0) + mix(c.yaw, azimuth, k),
     -0.027 * Math.sin(Math.PI * u) ** 2
   )
-  cam.fov = mix(c.fov, portrait ? 63 : 53, k)
+  cam.fov = mix(viewFov, portrait ? 63 : 53, k)
   cam.updateProjectionMatrix()
   return c
 }

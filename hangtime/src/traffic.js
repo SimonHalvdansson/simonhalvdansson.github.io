@@ -1,24 +1,62 @@
-import { group } from './kit.js'
+import { group, TAU } from './kit.js'
 import { start, both, GLASS, GLOW } from './model.js'
 const tyre = 0x182235,
   metal = 0xd7dfde,
   screen = 0x214467
 export const paint = [0xf9edca, 0x3679b1, 0xcb3935, 0xeb8d27, 0x1ba79a, 0x7189a1, 0xe7ddca, 0x273652]
+// The inner side is hidden by the body. Build the tread, sidewall and
+// recessed hub together in the vehicle's existing mesh.
+function wheel(g, x, z, r) {
+  const w = g.at(x, r, z, z < 0 ? Math.PI : 0, r)
+  const point = (i, radius, depth) => [
+    Math.cos((i * TAU) / 12) * radius,
+    Math.sin((i * TAU) / 12) * radius,
+    depth
+  ]
+  for (let i = 0; i < 12; i++) {
+    const a = point(i, 1, 0.33),
+      b = point(i + 1, 1, 0.33)
+    const c = point(i, 0.55, 0.39),
+      d = point(i + 1, 0.55, 0.39)
+    w.quad(tyre, point(i, 1, -0.27), point(i + 1, 1, -0.27), b, a)
+    w.quad(tyre, a, b, d, c)
+    w.tri(i % 2 ? metal : 0xa5b3c2, c, d, [0, 0, 0.31])
+  }
+}
 export function car(b, x, y, z, ang = 0, col = 0xef5f2d, scale = 1) {
   const g = b.at(x, y, z, ang, scale),
     estate = b.r() > 0.56
   g.block(tyre, 0, 0.26, 0, 3.35, 0.27, 1.31)
   g.block(col, 0, 0.575, 0, 3.64, 0.647, 1.55)
-  g.block(screen, -0.112, 1.085, 0, 2.292, 0.475, 1.38, GLASS)
-  g.block(col, -0.18, 1.35, 0, 2.322, 0.134, 1.423)
+  const rear = estate ? -1.46 : -1.03
+  g.block(col, (rear + 0.71) / 2, 1.353, 0, 0.79 - rear, 0.107, 1.321)
   for (const s of both) {
+    const bottom = s > 0 ? 1.22 : -1.61
+    const top = s > 0 ? 0.71 : rear
+    g.quad(
+      screen,
+      [bottom, 0.894, s * 0.74],
+      [bottom, 0.894, -s * 0.74],
+      [top, 1.336, -s * 0.635],
+      [top, 1.336, s * 0.635],
+      GLASS
+    )
+    const side = s > 0 ? g : g.at(0, 0, 0, Math.PI)
+    side.quad(
+      screen,
+      [s > 0 ? -1.61 : -1.22, 0.894, 0.74],
+      [bottom * s, 0.894, 0.74],
+      [top * s, 1.336, 0.635],
+      [s > 0 ? rear : -0.71, 1.336, 0.635],
+      GLASS
+    )
+    side.beam(col, [-0.18 * s, 0.892, 0.74], [-0.18 * s, 1.324, 0.636], 0.073)
+    side.pane(metal, 0, 0.763, 0.781, 0.194, 0.044)
     g.block(metal, 1.815 * s, 0.396, 0, 0.075, 0.127, 1.492)
-    g.block(col, -0.098, 1.106, s * 0.686, 0.089, 0.482, 0.047)
-    g.block(col, -1.268, 1.106, s * 0.686, 0.093, 0.48, 0.071)
     for (const i of both) {
+      g.beam(col, [bottom, 0.887, i * 0.74], [top, 1.336, i * 0.635], 0.074)
       g.block(s > 0 ? 0xfff7ca : 0xff2b14, s * 1.825, 0.694, i * 0.516, 0.05, 0.177, 0.346, GLOW)
-      g.block(tyre, s * 1.14, 0.28, i * 0.754, 0.556, 0.54, 0.178)
-      g.pane(metal, s * 1.14, 0.28, i * 0.847, 0.232, 0.236)
+      wheel(g, s * 1.14, i * 0.754, 0.291)
     }
     g.block(col, 0.85, 0.935, s * 0.776, 0.179, 0.124, 0.18)
     if (estate) g.block(tyre, -0.134, 1.485, s * 0.529, 1.88, 0.067, 0.064)
@@ -45,10 +83,7 @@ export function bus(b, x, y, z, ang = 0, col = 0x82b724, scale = 1, train = fals
     g.block(0xfddf4b, -0.265, 0.708, s * 1.072, 2.099, 0.121, 0.046)
     for (const i of both) {
       g.block(s > 0 ? 0xfff7ca : 0xff3b10, s * 4.63, 0.771, i * 0.759, 0.074, 0.173, 0.29, GLOW)
-      const p = g.at(i * 3.1, 0.372, s * 1.027)
-      p.arch(tyre, 0, 0, 0, 0.254, 0.215, 0.253, 10)
-      p.block(0x4c596d, 0, 0, 0, 0.387, 0.376, 0.233)
-      p.block(metal, 0, 0, s * 0.119, 0.172, 0.168, 0.026)
+      wheel(g, i * 3.1, s * 1.027, 0.368)
     }
   }
 }
@@ -66,7 +101,7 @@ export function cycleRack(b, x, y, z, count = 5, angle = 0, s = 1) {
     )
     const color = g.pick(paint)
     for (const i of both) {
-      p.arch(tyre, i * 0.591, 0.366, 0, 0.34, 0.05, 0.05, 10)
+      p.arch(tyre, i * 0.591, 0.366, 0, 0.34, 0.05, 0.05, 16)
       p.beam(color, [i * 0.591, 0.366, 0], [i * 0.255, 0.825, 0], 0.055)
       p.beam(metal, [i * 0.591, 0.089, 0], [i * 0.591, 0.636, 0], 0.013)
       p.beam(metal, [i * 0.591 - 0.314, 0.366, 0], [i * 0.591 + 0.314, 0.366, 0], 0.013)

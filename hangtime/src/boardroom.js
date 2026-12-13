@@ -17,7 +17,7 @@ import {
   tube,
   shrub
 } from './detail.js'
-import ducks from '../assets/ducks.webp'
+import { courtArt } from './art.js'
 
 const midnight = 0x102733,
   emerald = 0x084d42,
@@ -247,7 +247,17 @@ function screen(root, s, animate) {
       map.needsUpdate = true
     })
   } else {
-    const map = new T.TextureLoader().load(ducks)
+    const image = courtArt('bcg')
+    const map = new T.Texture(image)
+    if (image.complete && image.naturalWidth) map.needsUpdate = true
+    else
+      image.addEventListener(
+        'load',
+        () => {
+          map.needsUpdate = true
+        },
+        { once: true }
+      )
     map.colorSpace = T.SRGBColorSpace
     map.anisotropy = 6
     map.repeat.set(0.996, 0.49)

@@ -120,14 +120,14 @@ function island(g, r, c) {
       [0.913, r * 0.915],
       [0.915, 0, 0, ink]
     ],
-    28
+    40
   )
   for (const [y, rad] of [
     [-0.019, 0.985],
     [0.54, 1],
     [0.829, 0.939]
   ]) {
-    g.tower(c, 0, y, 0, rad * r, rad * r, 0.079, 30, GLOW)
+    g.tower(c, 0, y, 0, rad * r, rad * r, 0.079, 40, GLOW)
   }
 }
 function tower(g, h, r, c, n) {
@@ -241,15 +241,15 @@ function deck(b, root, animate, x, z, s) {
   g.block(0x2c1956, 0, 0.211, 0, 4.956, 0.502, 3.092)
   g.block(0x543b78, 0, 0.481, 0, 5.021, 0.093, 3.151)
   g.block(ink, 0, 0.58, 0.009, 4.825, 0.119, 2.861)
-  g.block(c, 0, 0.349, 1.562, 4.887, 0.088, 0.089, GLOW)
+  g.block(c, 0, 0.48, 1.582, 4.887, 0.06, 0.071, GLOW)
   const [X, Y, Z] = g.pt(-0.897, 0.717, 0)
   moving(
     b,
     root,
     animate,
     (t) => {
-      t.tower(0xbcc2cb, 0, 0.004, 0, 1.312, 1.376, 0.172, 33)
-      t.tower(0x120c1c, 0, 0.124, 0, 1.211, 1.211, 0.091, 33)
+      t.tower(0xbcc2cb, 0, 0.004, 0, 1.312, 1.376, 0.172, 56)
+      t.tower(0x120c1c, 0, 0.124, 0, 1.211, 1.211, 0.091, 56)
       for (let k = 0; k < 7; k++)
         t.tower(
           k % 2 ? 0x14101e : 0x392758,
@@ -259,7 +259,7 @@ function deck(b, root, animate, x, z, s) {
           1.124 - 0.094 * k,
           1.126 - 0.094 * k,
           0.014,
-          36
+          56
         )
       t.tower(c, 0, 0.257, 0, 0.425, 0.422, 0.033, 21, GLOW)
       t.plane(ink, 0, 0.285, 0.201, 0.299, 0.082)
@@ -271,10 +271,15 @@ function deck(b, root, animate, x, z, s) {
     }
   )
   for (let j = 0; j < 5; j++) {
-    const p = g.at(0.73 + j * 0.333, 0.756, 0)
+    const p = g.at(0.73 + j * 0.333, 0.651, 0)
+    const slider = Math.sin(j * 1.511) * 0.447 + 0.22
     p.block(0x9a9de5, 0, 0, 0.268, 0.038, 0.023, 1.725)
-    p.block(c, 0, 0.082, Math.sin(j * 1.511) * 0.447 + 0.22, 0.212, 0.184, 0.265, GLOW)
-    p.tower(j % 2 ? orange : cyan, 0, 0.121, -1.006, 0.093, 0.126, 0.127, 8, GLOW)
+    for (let k = -4; k <= 4; k++)
+      p.plane(0x9a9de5, -0.103, 0.002, 0.268 + k * 0.207, k ? 0.057 : 0.103, 0.024)
+    p.block(0x4c3889, 0, 0.082, slider, 0.212, 0.184, 0.265)
+    p.block(c, 0, 0.17, slider, 0.217, 0.034, 0.092, GLOW)
+    p.tower(j % 2 ? orange : cyan, 0, 0.075, -1.006, 0.103, 0.126, 0.157, 16, GLOW)
+    p.at(0, 0.157, -1.006, j * 1.7).plane(ink, 0, 0, 0.051, 0.028, 0.087)
   }
   g.beam(0xf0c7b3, [0.443, 0.977, -1.186], [-0.325, 0.991, -0.691], 0.098)
   g.block(0xf7d07e, -0.377, 0.991, -0.603, 0.172, 0.197, 0.31)
@@ -302,8 +307,10 @@ function deck(b, root, animate, x, z, s) {
     const amp = g.at(2.421 * k, 0.161, -1.334, -k * 0.295)
     amp.block(ink, 0, 0.691, 0, 0.977, 1.692, 0.726)
     for (let j = 0; j < 2; j++) {
-      amp.arch(j ? c : orange, 0, 0.319 + j * 0.768, 0.326, 0.063, 0.132, 14, 0, TAU, GLOW)
-      amp.round(0x3b2c6c, 0, 0.32 + j * 0.768, 0.383, 0.251, 0.257, 0.141)
+      const y = 0.32 + j * 0.768
+      amp.arch(j ? c : orange, 0, y, 0.389, 0.303, 0.041, 0.057, 24, 0, TAU, GLOW)
+      amp.round(0x3b2c6c, 0, y, 0.383, 0.271, 0.271, 0.133, 16, 7)
+      amp.round(ink, 0, y, 0.497, 0.128, 0.128, 0.051, 12, 6)
     }
   }
 }

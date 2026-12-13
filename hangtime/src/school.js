@@ -428,10 +428,20 @@ export function school(b, root, animate) {
       -0.48
     )
     for (let j = 0; j < 8; j++) {
-      const tint = j % 2 ? 'maple' : 'amber'
-      broadleaf(b, s * (18.124 + b.r() * 1.223), -0.625, j * 3.724 - 10.719, 0.794 + b.r() * 0.477, tint, 1)
       parkLamp(b, s * 14.325, -0.565, j * 3.88 - 12.21, 0.887)
     }
+    // Stagger the outer avenue between the courtside trees, leaving
+    // gaps over the footpath and around the lights.
+    for (let j = 0; j < 5; j++)
+      broadleaf(
+        b,
+        s * (18.69 + b.r() * 0.81),
+        -0.625,
+        j * 5.653 - 11.71,
+        0.83 + b.r() * 0.27,
+        j % 2 ? 'maple' : 'amber',
+        1
+      )
     path(
       b,
       [
@@ -454,16 +464,8 @@ export function school(b, root, animate) {
     if (x < 43 && Math.abs(z + 40.02) > 3.616 && Math.abs(z - 15) > 3.027)
       broadleaf(b, x, -0.626, z, 0.816 + b.r() * 1.63, shade, j % 3 ? 0 : 1)
   }
-  for (let j = 0; j < 22; j++)
-    broadleaf(
-      b,
-      -28.641,
-      -0.634,
-      -19.019 + j * 2.363,
-      1.034 + b.r() * 0.636,
-      j % 4 ? 'amber' : 'maple',
-      j % 2
-    )
+  for (let j = 0; j < 11; j++)
+    broadleaf(b, -28.641, -0.634, -19.019 + j * 4.88, 0.943 + b.r() * 0.249, j % 4 ? 'amber' : 'maple', j % 2)
   playground(b, root, animate)
   arena(b, root, animate)
   transit(b, root, animate)

@@ -16,6 +16,7 @@ test('static distribution can be mounted below a repository subpath', () => {
   for (const id of ['stockholm', 'lund', 'tyreso', 'ntnu', 'bcg', 'harmonic', 'varmdo']) {
     const name = './assets/' + id + '.webp'
     assert.ok(js.includes(name) && existsSync('dist/' + name))
+    assert.ok(html.includes(`rel="preload" as="image" href="${name}"`))
   }
   const expected = [
     'bcg',

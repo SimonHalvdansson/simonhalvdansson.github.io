@@ -601,6 +601,28 @@ textarea {
   text-align: center;
   font-size: 0.84em;
 }
+.roomCourt {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.58em;
+  padding: 0.24em 0.64em 0.24em 0.24em;
+  border-radius: 0.65em;
+  background: var(--ink);
+  color: white;
+}
+.roomCourt img {
+  width: 3.65em;
+  aspect-ratio: 16 / 9;
+  border-radius: 0.44em;
+}
+.roomCourt span {
+  margin-left: auto;
+  font-size: 0.76em;
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
 .locations {
   display: flex;
   flex-wrap: wrap;
@@ -1612,8 +1634,8 @@ body.still *:after {
   border: 0.061em solid white;
   opacity: 0;
   transition:
-    transform 0.253s cubic-bezier(0.28, 1.5, 0.46, 1),
-    opacity 0.2s;
+    transform 0.16s cubic-bezier(0.28, 1.25, 0.46, 1),
+    opacity 0.12s;
 }
 #destination strong {
   font-weight: 870;

@@ -2,8 +2,34 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { follow } from '../src/camera.js'
-import { createGame, step, DT, BR } from '../src/sim.js'
+import { createGame, serve, step, DT, BR } from '../src/sim.js'
 import { Bot } from '../src/bot.js'
+
+test('a high serve eases into frame even on the shortest practice reset', () => {
+  for (const hz of [30, 60, 120])
+    for (const aspect of [0.45, 1, 16 / 9])
+      for (const id of [0, 1]) {
+        const g = createGame({ countdown: 0 })
+        const cam = new PerspectiveCamera(52, aspect, 0.075, 320)
+        const side = id ? -1 : 1
+        Object.assign(g.players[id], { x: -4.7 * side, z: side })
+        Object.assign(g.ball, { y: BR, z: -6 * side, delay: 0 })
+        let prev = follow(cam, null, g, id, 1 / hz, 0, 0.6)
+        serve(g, id, 0.46)
+        for (let i = 0; i <= hz / 2; i++) {
+          const pitch = cam.rotation.x,
+            fov = cam.fov
+          g.ball.delay = Math.max(0, 0.46 - i / hz)
+          prev = follow(cam, prev, g, id, 1 / hz, 0, 0.6)
+          assert.ok(Math.abs(pitch - cam.rotation.x) < 0.85 / hz)
+          assert.ok(Math.abs(fov - cam.fov) < 42 / hz)
+        }
+        cam.updateMatrixWorld()
+        const b = g.ball
+        const pos = new Vector3(b.x, b.y, b.z).project(cam)
+        assert.ok(pos.y < 0.735 && Math.abs(pos.x) < 0.94)
+      }
+})
 
 test('both views keep the ball out of the HUD in all aspect ratios', () => {
   const g = createGame({ countdown: 0, duration: 100 })

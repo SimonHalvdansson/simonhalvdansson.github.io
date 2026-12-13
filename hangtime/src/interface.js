@@ -1,4 +1,4 @@
-import { art } from './art.js'
+import { previews } from './art.js'
 import { roster, jerseys, asHex, skin } from './roster.js'
 import {
   Bot,
@@ -120,11 +120,11 @@ export function showCourt(i) {
     )
     .join('')
 }
-export function picker(i) {
+export function picker(i, room) {
   const cards = courts
     .map(
       (v, j) =>
-        `<button data-action="court${j}" title="${v.spot}" class="card ${j === i ? 'chosen' : ''}" ${j === i ? 'data-primary' : ''}><img src="${art[v.id]}" alt=""><b>${v.label}</b></button>`
+        `<button data-action="court${j}" title="${v.spot}" class="card ${j === i ? 'chosen' : ''}" ${j === i ? 'data-primary' : ''}><b>${v.label}</b></button>`
     )
     .join('')
   dialog(
@@ -135,14 +135,17 @@ export function picker(i) {
       '</div><p id="spot">' +
       courts[i].spot +
       '</p>' +
-      '<div class="tourOptions">' +
-      button('tour', 'Watch rally', '', 'Play') +
-      button('explore', 'Explore', 'yellow', 'Orbit') +
-      '</div>',
+      (room
+        ? ''
+        : '<div class="tourOptions">' +
+          button('tour', 'Watch rally', '', 'Play') +
+          button('explore', 'Explore', 'yellow', 'Orbit') +
+          '</div>'),
     'left wide'
   )
-  for (const el of document.querySelectorAll('.card')) {
-    const fn = () => ($('#spot').textContent = courts[Number(el.dataset.action.slice(5))].spot)
+  for (const [j, el] of document.querySelectorAll('.locations .card').entries()) {
+    el.prepend(previews[courts[j].id])
+    const fn = () => ($('#spot').textContent = courts[j].spot)
     el.addEventListener('pointerenter', fn)
     el.addEventListener('focus', fn)
   }
@@ -394,15 +397,13 @@ export function room(link, state, p, reason = '') {
       'Friend joined',
       'UsersRound',
       versus(link) +
-        '<p class="sub">' +
-        courts[p.court].label +
-        ' · ' +
-        courts[p.court].spot +
-        '</p>' +
+        `<button class="roomCourt" data-action="courts" title="${courts[p.court].spot}" aria-label="${courts[p.court].label} · Change court">
+          ${courts[p.court].label}<span>Change</span></button>` +
         stepper('duration', 'match length', p.duration + ' sec') +
         button('online', 'Start match', 'yellow', '', true),
       'left'
     )
+    $('.roomCourt').prepend(previews[courts[p.court].id])
   } else if (state === 'ticket') {
     dialog(
       'Direct invite',
@@ -424,9 +425,15 @@ export function room(link, state, p, reason = '') {
     dialog(
       'Connected',
       'Check',
-      versus(link) + '<p>Waiting for your friend to start the match…</p>' + button('home', 'Leave room'),
+      versus(link) +
+        (link.court == null
+          ? ''
+          : `<div class="roomCourt" aria-live="polite">${courts[link.court].label}</div>`) +
+        '<p>Waiting for your friend to start the match…</p>' +
+        button('home', 'Leave room'),
       'left'
     )
+    if (link.court != null) $('.roomCourt').prepend(previews[courts[link.court].id])
   } else if (link.host && (state === 'offline' || state === 'ready' || state === 'opening')) {
     dialog(
       'Your room',
@@ -461,13 +468,13 @@ export function direct() {
       button('answer', 'Make reply')
   )
 }
-export function results(g, i, net, mine, theirs, series) {
+export function results(g, i, net, mine, theirs, series, opponentName) {
   const vict = g.score[i] > g.score[1 - i]
   const mode = net ? (mine ? 'Waiting…' : theirs ? 'Accept rematch' : 'Rematch') : 'Rematch'
   dialog(
     vict ? 'You win!' : 'Good game!',
     vict ? 'Trophy' : 'Target',
-    `<div class="final"><small>YOU</small><b>${g.score[i]} – ${g.score[1 - i]}</b><small>${net ? 'RIVAL' : 'CPU'}</small></div>
+    `<div class="final"><small>YOU</small><b>${g.score[i]} – ${g.score[1 - i]}</b><small>${opponentName}</small></div>
     <div class="statline"><div><strong>${g.best}</strong><span>Best rally</span></div><div><strong>${g.stats[i].hits}</strong><span>Touches</span></div><div><strong>${g.stats[i].dives}</strong><span>Dive hits</span></div></div>
     <p>Series · ${series[i]} – ${series[1 - i]}</p>` +
       (mine

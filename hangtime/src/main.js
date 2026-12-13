@@ -1,7 +1,8 @@
 import { Prediction } from './prediction.js'
 import { step, createGame, DT, empty, move, flight, serve, clamp } from './sim.js'
-import { Bot } from './bot.js'
+import { Bot, levels } from './bot.js'
 import { courts } from './court.js'
+import { courtArt } from './art.js'
 import { Stage } from './scene.js'
 import { Sound } from './audio.js'
 import { Travel } from './journey.js'
@@ -79,6 +80,7 @@ let lastCount = -1,
   slow = 0,
   measured = 0
 const playing = () => !!g && mode !== 'tour' && !paused && !g.finished
+const opponentName = () => (link ? 'RIVAL' : levels[prefs.level].name)
 const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0]
 function show(key) {
   if (menu !== key) $('#toast').textContent = ''
@@ -98,6 +100,8 @@ function show(key) {
       ui.friend(roomInput, prefs)
       break
     case 'room':
+      // Preview the host's choice without changing the guest's saved court.
+      if (linkState === 'waiting' && link.court != null) stage.load(link.court)
       ui.room(link, linkState, prefs, reason)
       if (link?.friend && $('#friendFace')) {
         stage.preview($('#selfFace'), link.self)
@@ -108,7 +112,7 @@ function show(key) {
       ui.direct()
       break
     case 'courts':
-      ui.picker(prefs.court)
+      ui.picker(prefs.court, !!link)
       break
     case 'settings':
       ui.settings(prefs)
@@ -120,7 +124,7 @@ function show(key) {
       ui.paused(mode, remotePaused && !myPause)
       break
     case 'end':
-      ui.results(g, local, mode === 'online', myVote, theirVote, series)
+      ui.results(g, local, mode === 'online', myVote, theirVote, series, opponentName())
       break
   }
 }
@@ -186,9 +190,14 @@ function close() {
     if (myPause) pause(false)
     return
   }
+  if (menu === 'courts' && link) {
+    show('room')
+    return
+  }
   if (menu === 'room') {
     link?.stop()
     link = null
+    stage.load(prefs.court)
     show('friend')
     return
   }
@@ -205,6 +214,7 @@ function travelTo(i, arrive) {
     arrive()
     return
   }
+  courtArt(courts[i].id)
   travelKit ||= new Travel()
   trip = travelKit
   trip.start(stage.id, i)
@@ -251,15 +261,22 @@ function flightFrame(dt) {
   if (view.done) endFlight()
 }
 function choose(i) {
-  if (g || link || trip) return
+  if (g || trip || (link && !(link.host && link.friend && menu === 'courts'))) return
   const next = (i + courts.length) % courts.length
-  if (menu === 'courts') close()
-  travelTo(next, () => {
+  const select = () => {
     prefs.court = next
     save()
     stage.load(next)
     ui.showCourt(next)
-  })
+  }
+  if (link) {
+    select()
+    link.send('court', { court: next })
+    show('room')
+    return
+  }
+  if (menu === 'courts') close()
+  travelTo(next, select)
 }
 function tourHint() {
   const pad = document.body.classList.contains('pad')
@@ -270,7 +287,7 @@ function tourHint() {
       : touch
         ? 'Drag to orbit · Pinch to zoom'
         : 'Drag to orbit · Scroll to zoom · WASD to pan · [ ] views'
-    : tourIndex + 1 + ' / ' + courts.length + '   ·   CPU vs CPU'
+    : tourIndex + 1 + ' / ' + courts.length + '   ·   ' + stage.players.map((p) => p.style.name).join(' vs ')
 }
 function openTour(i, reset = false, explore = stage.explorer.active) {
   tourIndex = (i + courts.length) % courts.length
@@ -290,13 +307,13 @@ function openTour(i, reset = false, explore = stage.explorer.active) {
     stage.explorer.reset(tourIndex)
     stage.explorer.blend = Number(explore)
   }
-  $('#tourHint').textContent = tourHint()
   update('#viewName', stage.explorer.stopName)
   stage.load(tourIndex)
   stage.reset()
   stage.lineup(
     tourIndex === 1 ? [preset('hilbert'), preset('isak')] : [prefs, opponent((tourIndex + 3) % 5, prefs)]
   )
+  $('#tourHint').textContent = tourHint()
   g = createGame({ duration: 100, countdown: 0 })
   demoBots = [new Bot(0, 3, 73451 + tourIndex), new Bot(1, 3, 16247 + tourIndex)]
   g.ball.delay = 0.57
@@ -365,7 +382,7 @@ function start(next, again = false, remote) {
   $('#lobby').hidden = true
   $('#play').hidden = false
   document.body.classList.add('match')
-  $('#opponent').textContent = link ? 'RIVAL' : 'CPU'
+  $('#opponent').textContent = opponentName()
   $('#score').hidden = practice
   $('#training').hidden = !practice
   $('#ping').hidden = !link
@@ -401,7 +418,7 @@ function reset() {
   if (g?.practice && playing()) {
     serve(g, 0, 0.46)
     g.point = 0
-    stage.reset()
+    stage.reset({ keepCamera: true })
     bot = new Bot(1, 1, rnd())
     audio.cue('tap')
   }
@@ -447,7 +464,7 @@ function effect(type, i, b) {
   if (type !== 'end' && (i === local || !['land', 'jump', 'dive'].includes(type)))
     audio.cue(type, i === local, g.ball.hits)
   if (type === 'point') {
-    if (!g.practice) announce(i === local ? '+1 POINT' : link ? 'RIVAL +1' : 'CPU +1', 890, i === local)
+    if (!g.practice) announce(i === local ? '+1 POINT' : opponentName() + ' +1', 890, i === local)
     else if (i === 0) announce('Nice shot!', 730, true)
   }
   if (type === 'overtime') announce('SUDDEN DEATH', 1380, true)
@@ -546,7 +563,7 @@ function connect(kind, code = '', ticket = '') {
         // Start becomes available after the remote player is known. The
         // reliable, ordered channel also carries the start and rematch.
         state = 'sync'
-        session.send('character', session.self)
+        session.send('character', host ? { ...session.self, court: prefs.court } : session.self)
         session.later(() => {
           if (!session.friend)
             session.fail('Character sync timed out. Check that you both have the latest game.')
@@ -570,23 +587,23 @@ function connect(kind, code = '', ticket = '') {
 }
 function receive(m) {
   if (!link?.online) return
+  const hostCourt = !link.host && Number.isInteger(m.court) && !!courts[m.court]
   if (m.type === 'character' && !g && !link.friend) {
     if (!validLook(m))
       return link.fail('Could not load your friend’s player. Check that both games are up to date.')
     link.friend = appearance(m)
+    if (hostCourt) link.court = m.court
     linkState = link.host ? 'connected' : 'waiting'
     show('room')
     return
   }
   if (!link.friend) return
-  if (
-    m.type === 'start' &&
-    !link.host &&
-    Number.isInteger(m.court) &&
-    courts[m.court] &&
-    durations.includes(m.duration) &&
-    (!g || (g.finished && myVote))
-  ) {
+  if (m.type === 'court' && !g && hostCourt && link.court !== m.court) {
+    link.court = m.court
+    show('room')
+    return
+  }
+  if (m.type === 'start' && hostCourt && durations.includes(m.duration) && (!g || (g.finished && myVote))) {
     start('online', !!g, m)
     return
   }

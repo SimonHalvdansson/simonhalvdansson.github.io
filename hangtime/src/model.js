@@ -82,9 +82,17 @@ class Buffer {
       colors[l + 1] = G
       colors[l + 2] = B
       colors[l + 3] = f
-      normals[k] = nx
-      normals[k + 1] = ny
-      normals[k + 2] = nz
+      // Curved parts supply a vertex normal. Retain a little of the face
+      // normal so small facets still catch the light. No extra GPU buffer.
+      if (a.length === 6) {
+        normals[k] = Math.round(nx * 0.22 + a[3] * 0.78)
+        normals[k + 1] = Math.round(ny * 0.22 + a[4] * 0.78)
+        normals[k + 2] = Math.round(nz * 0.22 + a[5] * 0.78)
+      } else {
+        normals[k] = nx
+        normals[k + 1] = ny
+        normals[k + 2] = nz
+      }
     }
     // Omit the tiniest trim from the rippled 640 px mirror. Put those
     // faces last in the same index buffer. The primary view uses every face.
@@ -172,6 +180,17 @@ export class Parts {
       this.z + z * this.cos - x * this.sin
     ]
   }
+  curved(x, y, z, nx, ny, nz) {
+    const k = 127 / (this.scale * Math.hypot(nx, ny, nz) || 1)
+    return [
+      this.x + x * this.cos + z * this.sin,
+      this.y + y * this.scale,
+      this.z + z * this.cos - x * this.sin,
+      (nx * this.cos + nz * this.sin) * k,
+      ny * this.scale * k,
+      (nz * this.cos - nx * this.sin) * k
+    ]
+  }
   at(x = 0, y = 0, z = 0, yaw = 0, scale = 1) {
     return new Parts(this.buf, ...this.pt(x, y, z), yaw + this.yaw, scale * this.scale)
   }
@@ -251,18 +270,30 @@ export class Parts {
     )
   }
   // Horizontal sections specified bottom to top as [height, radiusX, radiusZ].
-  turn(c, x, y, z, sections, n = 12, f = 0, spin = 0) {
+  turn(c, x, y, z, sections, n = 12, f = 0, spin = 0, smooth = false) {
     const b = this.buf
     let back, prev
-    for (const row of sections) {
-      const [dy, rx, rz = rx, tint = c] = row
+    for (let j = 0; j < sections.length; j++) {
+      const [dy, rx, rz = rx, tint = c] = sections[j]
       const ring = []
-      if (!rx) ring.push(this.pt(x, y + dy, z))
-      else
+      if (!rx) ring.push(smooth ? this.curved(x, y + dy, z, 0, j ? 1 : -1, 0) : this.pt(x, y + dy, z))
+      else {
+        const lower = sections[j - 1] || sections[j]
+        const upper = sections[j + 1] || sections[j]
+        const dh = upper[0] - lower[0]
         for (let i = 0; i < n; i++) {
           const a = (i * TAU) / n + spin
-          ring.push(this.pt(x + rx * Math.sin(a), y + dy, z + rz * Math.cos(a)))
+          const sx = Math.sin(a),
+            sz = Math.cos(a)
+          const px = x + rx * sx,
+            pz = z + rz * sz
+          ring.push(
+            smooth
+              ? this.curved(px, y + dy, pz, dh * sx, lower[1] - upper[1], (dh * sz * rx) / rz)
+              : this.pt(px, y + dy, pz)
+          )
         }
+      }
       if (back) {
         for (let i = 0; i < n; i++) {
           const j = (i + 1) % n
@@ -283,27 +314,26 @@ export class Parts {
       // Stagger and jitter each crown, including the silhouette. Use local
       // trigonometric noise so increasing detail never moves another tree.
       const spin = this.r() * TAU
+      const bottom = this.curved(x, y - b, z, 0, -1, 0)
+      const top = this.curved(x, y + b, z, 0, 1, 0)
       let back
       for (let j = 0; j < 4; j++) {
         const ring = []
         for (let k = 0; k < n; k++) {
           const q = (k * TAU) / n + spin + j * 0.385
           const r = [0.68, 0.932, 1, 0.745][j] * (1 + 0.095 * Math.sin(k * 5.11 + j + x * 0.73))
-          ring.push(
-            this.pt(
-              x + Math.sin(q) * a * r,
-              y + b * ((j - 1.5) * 0.493 + 0.106 * Math.cos(k * 8.5 + z + j * 0.53)),
-              z + Math.cos(q) * d * r
-            )
-          )
+          const nx = Math.sin(q) * r,
+            nz = Math.cos(q) * r
+          const ny = (j - 1.5) * 0.493 + 0.106 * Math.cos(k * 8.5 + z + j * 0.53)
+          ring.push(this.curved(x + nx * a, y + ny * b, z + nz * d, nx / a, ny / b, nz / d))
         }
         for (let k = 0; k < n; k++) {
           const l = (k + 1) % n
           if (back) {
             this.buf.emit(c, f, back[k], back[l], ring[k])
             this.buf.emit(c, f, ring[l], ring[k], back[l])
-          } else this.buf.emit(c, f, this.pt(x, y - b, z), ring[l], ring[k])
-          if (j === 3) this.buf.emit(c, f, ring[k], ring[l], this.pt(x, y + b, z))
+          } else this.buf.emit(c, f, bottom, ring[l], ring[k])
+          if (j === 3) this.buf.emit(c, f, ring[k], ring[l], top)
         }
         back = ring
       }
@@ -322,7 +352,8 @@ export class Parts {
       ],
       n,
       f,
-      this.r() * TAU
+      this.r() * TAU,
+      f === LEAF || f === SNOW
     )
   }
   round(c, x, y, z, a, b = a, d = a, n = 9, k = 6, f = 0) {
@@ -332,7 +363,7 @@ export class Parts {
       sections.push([Math.sin(theta) * b, Math.cos(theta) * a, Math.cos(theta) * d])
     }
     sections.push([b, 0])
-    this.turn(c, x, y, z, sections, n, f)
+    this.turn(c, x, y, z, sections, n, f, 0, true)
   }
   oval(c, x, y, z, a, b, n = 18, f = 0) {
     this.turn(

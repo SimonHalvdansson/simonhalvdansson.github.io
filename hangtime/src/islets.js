@@ -492,33 +492,14 @@ export function islets(world) {
         #include <opaque_fragment>`
         )
   }
-  const Vnorm = (x, y, z) => {
-    const m = Math.hypot(x, y, z) || 1
-    return [x / m, y / m, z / m]
-  }
   let all = 0
   function patch(lon, lat, build) {
     const site = onPlanet(world, lon, lat)
     const b = start(site, mat, 1024 + all++)
     build(b)
     b.end()
-    // Lean the architecture gently towards the pole. This is a cabinet
-    // projection in each island's own frame. It keeps the front facades
-    // visible directly under the flight camera as well as on the horizon.
     site.traverse((o) => {
       if (!o.isMesh) return
-      if (lat < 0.71) {
-        const { position: p, normal: n } = o.geometry.attributes
-        const k = lat < 0 ? 1.298 : 0.641
-        for (let i = 0; i < p.count; i++) {
-          const dy = Math.max(0, p.getY(i) - (lat < 0 ? 0.18 : 0.224))
-          if (dy <= 0) continue
-          p.setZ(i, p.getZ(i) - dy * k)
-          const N = Vnorm(n.getX(i), n.getY(i) + n.getZ(i) * k, n.getZ(i))
-          n.setXYZ(i, ...N)
-        }
-        o.geometry.computeBoundingSphere()
-      }
       o.castShadow = true
       o.receiveShadow = true
     })
